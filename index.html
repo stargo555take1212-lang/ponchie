@@ -3,7 +3,7 @@
 <html lang="ja" style="--col-left: 200px; --col-right: 182px;"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
 <title>ポンチ絵作成ツール v8</title>
-<link rel="stylesheet" href="./index_files/tabler-icons.min.css">
+<link rel="stylesheet" href="https://unpkg.com/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="./index_files/leaflet.css">
 <style>
 *{box-sizing:border-box;}
@@ -342,7 +342,7 @@ button:hover{background:#eef0ff;}
       <!-- 位置図 (Leaflet GSI) - 高さ可変 -->
       <div id="map-sec" class="rsec" style="height:280px;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;">
         <div class="ov-title">位置図</div>
-        <div id="map-container" style="flex:1;min-height:0;position:relative;z-index:0;" class="leaflet-container leaflet-touch leaflet-retina leaflet-fade-anim leaflet-grab leaflet-touch-drag leaflet-touch-zoom" tabindex="0"><div class="leaflet-pane leaflet-map-pane" style="transform: translate3d(0px, 0px, 0px);"><div class="leaflet-pane leaflet-tile-pane"><div class="leaflet-layer " style="z-index: 1; opacity: 1;"><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 18; transform: translate3d(0px, 0px, 0px) scale(1);"><img alt="" src="./index_files/3146.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-11px, -254px, 0px); opacity: 1;"><img alt="" src="./index_files/3147.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-11px, 2px, 0px); opacity: 1;"></div></div></div><div class="leaflet-pane leaflet-overlay-pane"><svg pointer-events="none" class="leaflet-zoom-animated" width="205" height="280" viewBox="-17 -23 205 280" style="transform: translate3d(-17px, -23px, 0px);"><g><path class="leaflet-interactive" stroke="red" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="red" fill-opacity="0" fill-rule="evenodd" d="M78,116a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 "></path></g></svg></div><div class="leaflet-pane leaflet-shadow-pane"></div><div class="leaflet-pane leaflet-marker-pane"></div><div class="leaflet-pane leaflet-tooltip-pane"></div><div class="leaflet-pane leaflet-popup-pane"></div><div class="leaflet-proxy leaflet-zoom-animated" style="transform: translate3d(1.87171e+06px, 805746px, 0px) scale(4096);"></div></div><div class="leaflet-control-container"><div class="leaflet-top leaflet-left"></div><div class="leaflet-top leaflet-right"></div><div class="leaflet-bottom leaflet-left"></div><div class="leaflet-bottom leaflet-right"></div></div></div>
+        <div id="map-container" style="flex:1;min-height:0;position:relative;z-index:0;"></div>
         <div style="font-size:8px;color:#999;text-align:right;flex-shrink:0;margin-top:1px;">出典：国土地理院</div>
       </div>
       <div class="row-handle" id="rh-map" title="ドラッグで位置図の高さを調整"><span></span><span></span><span></span></div>
@@ -398,7 +398,7 @@ button:hover{background:#eef0ff;}
 <script src="./index_files/leaflet.js.ダウンロード"></script>
 <script>
 // ===== State =====
-var colLeft=175,colRight=200,schedH=185,ovH=255;
+var colLeft=200,colRight=182,schedH=185,ovH=255;
 var yearColW=60;
 
 var ovRows=[
@@ -443,7 +443,7 @@ var keyAdded=false;
 var mapObj=null,mapCircle=null;
 var mapLat=38.4296,mapLng=141.3008;
 var crossImgH=130;
-var mapSecH=280,legendH=110;
+var mapSecH=280,legendH=90;
 var legendItems=[{color:'#1a1a1a',text:'～R7完成済'},{color:'#c0392b',text:'R8施工'},{color:'#009D5B',text:'R9以降施工予定'}];
 
 // ===== Layout resize =====
