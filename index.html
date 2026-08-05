@@ -90,14 +90,16 @@ button:hover{background:#eef0ff;}
 .ov-lbl{color:#555;width:40%;}
 .ov-lbl[contenteditable],.ov-val[contenteditable]{outline:none;border-bottom:1px dotted #ddd;display:block;min-width:20px;}
 .cross-box{flex:1;padding:5px 6px;display:flex;flex-direction:column;gap:3px;min-height:0;}
-.cross-slot{display:flex;align-items:stretch;gap:3px;border:1.5px solid transparent;border-radius:3px;transition:border-color .15s;padding:2px 0;}
+.cross-slot{display:flex;align-items:stretch;border:1.5px solid transparent;border-radius:3px;transition:border-color .15s;padding:2px 0;position:relative;}
 .cross-slot.drag-over{border-color:#5af;background:#f0f4ff;}
-.cs-handle{color:#ccc;cursor:grab;padding:0 2px;flex-shrink:0;display:flex;align-items:center;font-size:16px;line-height:1;}
+.cs-handle{position:absolute;top:4px;left:4px;z-index:5;color:#fff;background:rgba(0,0,0,.4);border-radius:3px;cursor:grab;padding:0 3px;font-size:14px;line-height:1.5;opacity:0;transition:opacity .15s;}
+.cross-slot:hover .cs-handle{opacity:1;}
 .cs-handle:hover{color:#5af;}
 .cs-img{flex:1;cursor:pointer;overflow:hidden;position:relative;background:#fafafa;border:1.5px dashed #ccc;border-radius:3px;min-height:55px;}
 .cs-img:hover{border-color:#7ab;}
-.cs-del{color:#ccc;cursor:pointer;padding:0 2px;flex-shrink:0;font-size:13px;display:flex;align-items:flex-start;line-height:1.2;}
-.cs-del:hover{color:#c33;}
+.cs-del{position:absolute;top:4px;right:4px;z-index:5;color:#fff;background:rgba(0,0,0,.4);border-radius:50%;cursor:pointer;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1;opacity:0;transition:opacity .15s;}
+.cross-slot:hover .cs-del{opacity:1;}
+.cs-del:hover{background:#c33;}
 
 /* Center */
 .plan-label{font-weight:700;background:#dce8f4;border-left:3px solid #1e3a6e;padding:2px 6px;color:#1a1a1a;font-size:11px;flex-shrink:0;}
@@ -123,8 +125,11 @@ button:hover{background:#eef0ff;}
 .lgrow{display:flex;align-items:center;gap:5px;margin-bottom:3px;font-size:10.5px;}
 .lgbox{width:20px;height:9px;flex-shrink:0;}
 .photos-area{flex:1;padding:5px;display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;}
-.prow{display:flex;gap:3px;align-items:stretch;flex:1;min-height:50px;}
-.pnum{font-size:11px;font-weight:700;min-width:15px;padding-top:2px;}
+.prow{display:flex;align-items:stretch;flex:1;min-height:50px;position:relative;}
+.pnum{position:absolute;top:4px;left:4px;z-index:5;font-size:10px;font-weight:700;color:#fff;background:rgba(0,0,0,.4);border-radius:3px;padding:0 4px;line-height:1.6;pointer-events:none;}
+.pdel{position:absolute;top:4px;right:4px;z-index:5;color:#fff;background:rgba(0,0,0,.4);border-radius:50%;cursor:pointer;width:16px;height:16px;display:flex;align-items:center;justify-content:center;font-size:12px;line-height:1;opacity:0;transition:opacity .15s;}
+.prow:hover .pdel{opacity:1;}
+.pdel:hover{background:#c33;}
 .dz{border:1.5px dashed #ccc;display:flex;flex-direction:column;align-items:center;
   justify-content:center;cursor:pointer;border-radius:3px;overflow:hidden;position:relative;background:#fafafa;}
 .dz:hover{border-color:#7ab;background:#f0f4ff;}
@@ -774,7 +779,7 @@ function rPhotos(){
         (src?'<img src="'+src+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">'
             :'<span class="hint">現地写真'+(i+1)+'</span>')+
       '</div>'+
-      '<button class="no-print" onclick="sitePhotos.splice('+i+',1);rPhotos()" style="font-size:10px;background:none;border:none;cursor:pointer;color:#bbb;padding:0 2px;flex-shrink:0;" title="削除">×</button>'+
+      '<span class="pdel no-print" onclick="sitePhotos.splice('+i+',1);rPhotos()" title="削除">×</span>'+
       '<input type="file" id="pf-'+i+'" accept="image/*" style="display:none" onchange="loadPhoto(this,'+i+')">'+
     '</div>';
   });
