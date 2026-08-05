@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<!-- saved from url=(0055)file:///C:/Users/User/Downloads/ponchie_tool_v8_22.html -->
+<html lang="ja" style="--col-left: 200px; --col-right: 182px;"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<title>ポンチ絵作成ツール v8</title>
+<link rel="stylesheet" href="./index_files/tabler-icons.min.css">
+<link rel="stylesheet" href="./index_files/leaflet.css">
+<style>
+*{box-sizing:border-box;}
+body{font-family:'Meiryo','Noto Sans JP',sans-serif;background:#ddd;margin:0;padding:12px;}
+button{cursor:pointer;background:white;border:1px solid #bbb;border-radius:4px;}
+button:hover{background:#eef0ff;}
+[contenteditable]:focus{background:rgba(255,255,200,0.6);outline:1px dashed #aaa;}
+
+/* Settings bar (印刷欄外) */
+#settings-bar{
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  padding:5px 12px;background:#e8f0ff;border-radius:6px;
+  border:1px solid #b0c8ff;margin-bottom:4px;
+  max-width:1200px;margin-left:auto;margin-right:auto;
+  font-size:11px;color:#333;
+}
+#settings-bar input[type=number]{padding:2px 4px;border:1px solid #bbb;border-radius:3px;font-size:11px;}
+#settings-bar input[type=range]{width:65px;}
+#settings-bar label{display:flex;align-items:center;gap:3px;}
+#settings-bar .sep{width:1px;height:18px;background:#bbb;flex-shrink:0;}
+
+/* Toolbar */
+#toolbar{
+  display:flex;gap:5px;align-items:center;flex-wrap:wrap;
+  padding:7px 12px;background:#f5f5f5;border-radius:6px;
+  border:1px solid #ddd;margin-bottom:4px;
+  max-width:1200px;margin-left:auto;margin-right:auto;
+}
+.lbl{font-size:11px;color:#666;white-space:nowrap;}
+.tbtn{font-size:12px;padding:3px 8px;}
+.tbtn.on{background:#dce8ff;color:#1a50d0;border-color:#90b8ff;font-weight:600;}
+.clrbtn{width:22px;height:22px;border-radius:50%;border:2px solid transparent;padding:0;flex-shrink:0;cursor:pointer;transition:transform .1s;}
+.clrbtn:hover{transform:scale(1.2);}
+.clrbtn.on{outline:3px solid #333;outline-offset:1px;}
+.sep{width:1px;height:22px;background:#ccc;flex-shrink:0;}
+
+#tip-bar{
+  font-size:10px;color:#554400;background:#fffbe0;border:1px solid #e8d060;
+  padding:3px 12px;border-radius:4px;max-width:1200px;margin:0 auto 8px;min-height:22px;
+}
+
+/* Sheet */
+#sheet{
+  border:1.5px solid #888;background:white;color:#111;
+  overflow:hidden;border-radius:3px;font-size:10px;line-height:1.45;
+  max-width:1200px;margin:0 auto;
+  /* A4横の縦横比（281mm × 194mm）で画面と印刷を同比率に */
+  aspect-ratio:281/194;
+  display:flex;flex-direction:column;
+}
+.title-bar{background:#1e3a6e;padding:5px 12px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.title-bar [contenteditable]{outline:none;}
+.t-num{background:white;color:#1e3a6e;font-weight:700;padding:1px 10px;font-size:14px;border-radius:3px;}
+.t-route{font-size:16px;font-weight:600;color:white;min-width:60px;}
+.t-proj{font-size:16px;color:white;min-width:100px;}
+.t-hint{margin-left:auto;font-size:9px;color:rgba(255,255,255,0.4);}
+
+/* Grid */
+.body-grid{display:grid;grid-template-columns:200px 8px 1fr 8px 182px;flex:1;min-height:0;}
+
+/* Handles */
+.col-handle{background:#e0e0e0;cursor:col-resize;display:flex;align-items:center;
+  justify-content:center;flex-direction:column;gap:4px;user-select:none;
+  border-left:1px solid #bbb;border-right:1px solid #bbb;transition:background .15s;z-index:10;}
+.col-handle:hover,.col-handle.active{background:#b8d4ff;border-color:#5af;}
+.col-handle span,.row-handle span{display:block;width:3px;height:3px;border-radius:50%;background:#aaa;}
+.col-handle:hover span,.col-handle.active span,
+.row-handle:hover span,.row-handle.active span{background:#1a5fa8;}
+.row-handle{background:#e0e0e0;cursor:row-resize;height:8px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;gap:5px;user-select:none;
+  border-top:1px solid #bbb;border-bottom:1px solid #bbb;transition:background .15s;z-index:10;}
+.row-handle:hover,.row-handle.active{background:#b8d4ff;border-color:#5af;}
+
+/* Columns */
+.left-col{display:flex;flex-direction:column;overflow:hidden;}
+.center-col{display:flex;flex-direction:column;overflow:hidden;}
+.right-col{display:flex;flex-direction:column;font-size:11px;border-left:1px solid #c0c0c0;}
+
+/* Left */
+.ov-box{padding:5px 6px;flex-shrink:0;overflow-y:auto;}
+.ov-title{font-weight:700;background:#dce8f4;border-left:3px solid #1e3a6e;padding:2px 6px;margin-bottom:4px;font-size:11px;flex-shrink:0;}
+.ov-table{width:100%;border-collapse:collapse;font-size:11px;}
+.ov-table td{padding:2px 3px;vertical-align:top;}
+.ov-lbl{color:#555;width:40%;}
+.ov-lbl[contenteditable],.ov-val[contenteditable]{outline:none;border-bottom:1px dotted #ddd;display:block;min-width:20px;}
+.cross-box{flex:1;padding:5px 6px;display:flex;flex-direction:column;gap:3px;min-height:0;}
+.cross-slot{display:flex;align-items:stretch;gap:3px;border:1.5px solid transparent;border-radius:3px;transition:border-color .15s;padding:2px 0;}
+.cross-slot.drag-over{border-color:#5af;background:#f0f4ff;}
+.cs-handle{color:#ccc;cursor:grab;padding:0 2px;flex-shrink:0;display:flex;align-items:center;font-size:16px;line-height:1;}
+.cs-handle:hover{color:#5af;}
+.cs-img{flex:1;cursor:pointer;overflow:hidden;position:relative;background:#fafafa;border:1.5px dashed #ccc;border-radius:3px;min-height:55px;}
+.cs-img:hover{border-color:#7ab;}
+.cs-del{color:#ccc;cursor:pointer;padding:0 2px;flex-shrink:0;font-size:13px;display:flex;align-items:flex-start;line-height:1.2;}
+.cs-del:hover{color:#c33;}
+
+/* Center */
+.plan-label{font-weight:700;background:#dce8f4;border-left:3px solid #1e3a6e;padding:2px 6px;color:#1a1a1a;font-size:11px;flex-shrink:0;}
+#pc{flex:1;position:relative;background:#f5f5f5;overflow:hidden;min-height:350px;}
+#ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:1;}
+#pi-i{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;pointer-events:none;z-index:2;}
+#cv{position:absolute;inset:0;width:100%;height:100%;z-index:3;display:none;}
+#ann-svg{position:absolute;inset:0;width:100%;height:100%;z-index:4;overflow:visible;pointer-events:none;}
+#poly-hint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.65);color:white;font-size:10px;padding:4px 12px;
+  border-radius:12px;z-index:6;display:none;white-space:nowrap;pointer-events:none;}
+.sched-box{flex-shrink:0;padding:5px 6px;overflow-y:auto;}
+.sched-box h3{font-weight:600;margin:0 0 4px;color:#333;font-size:11px;}
+#gt{border-collapse:collapse;width:100%;}
+#gt th{border:1px solid #888;padding:2px;font-size:10.5px;vertical-align:middle;}
+#gt td{border:1px solid #c0c0c0;padding:1px 3px;font-size:10.5px;vertical-align:middle;}
+.gcol-ctrl{display:flex;gap:2px;justify-content:center;align-items:center;margin-bottom:1px;}
+.gcol-name{display:block;font-size:9px;font-weight:500;outline:none;min-width:20px;text-align:center;}
+
+/* Right */
+.rsec{padding:5px;border-bottom:1px solid #c0c0c0;flex-shrink:0;}
+.rsec h4{font-weight:600;margin:0 0 3px;font-size:11px;}
+.lgrow{display:flex;align-items:center;gap:5px;margin-bottom:3px;font-size:10.5px;}
+.lgbox{width:20px;height:9px;flex-shrink:0;}
+.photos-area{flex:1;padding:5px;display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;}
+.prow{display:flex;gap:3px;align-items:stretch;flex:1;min-height:50px;}
+.pnum{font-size:11px;font-weight:700;min-width:15px;padding-top:2px;}
+.dz{border:1.5px dashed #ccc;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;cursor:pointer;border-radius:3px;overflow:hidden;position:relative;background:#fafafa;}
+.dz:hover{border-color:#7ab;background:#f0f4ff;}
+.dz .hint{font-size:8.5px;color:#bbb;text-align:center;line-height:1.7;}
+
+/* Leaflet */
+.leaflet-control-zoom{display:none!important;}
+.leaflet-bar{display:none!important;}
+
+@media print{
+  .no-print{display:none!important;}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
+  @page{size:A4 landscape;margin:8mm;}
+  html,body{margin:0!important;padding:0!important;background:white!important;}
+  #settings-bar,#toolbar,#tip-bar{display:none!important;}
+
+  /*
+   * 画面：aspect-ratio:281/194 でA4横比を維持（flex列でコンテンツ分配）
+   * 印刷：aspect-ratioをautoに戻し、height:194mmでA4横を埋める
+   * 両者ともflexレイアウトを使うため、構造は共通。
+   */
+  #sheet{
+    aspect-ratio:auto!important;
+    height:194mm!important;
+    width:100%!important;
+    max-width:none!important;
+    margin:0!important;
+    overflow:hidden!important;
+    border:0.5px solid #888!important;
+    border-radius:0!important;
+    /* display:flex; flex-direction:column は画面CSSから継承 */
+  }
+
+  /* body-gridがシート高さの残りをすべて使う（画面と同じflex:1） */
+  .body-grid{
+    flex:1!important;
+    min-height:0!important;
+    grid-template-columns:var(--col-left,190px) 1px 1fr 1px var(--col-right,175px)!important;
+    overflow:hidden!important;
+  }
+
+  .col-handle{width:1px!important;min-width:1px!important;background:#bbb!important;border:none!important;flex-direction:row!important;}
+  .col-handle span,.row-handle span{display:none!important;}
+  .row-handle{height:1px!important;background:#bbb!important;border:none!important;}
+
+  /* 各列: gridの行高さいっぱいに伸びる */
+  .left-col{overflow:visible!important;border-right:0.5px solid #bbb!important;height:100%!important;}
+  .center-col{overflow:visible!important;border-right:0.5px solid #bbb!important;height:100%!important;}
+  .right-col{overflow:visible!important;height:100%!important;}
+
+  /* 左列: 事業概要はJS設定高さ維持、横断図が残りを使う */
+  .ov-box{overflow:visible!important;flex-shrink:0!important;}
+  #map-sec{overflow:visible!important;flex-shrink:0!important;}
+  #map-container{flex:1!important;min-height:0!important;}
+  #legend-sec{overflow:visible!important;flex-shrink:0!important;}
+  .cross-box{flex:1!important;min-height:0!important;overflow:visible!important;}
+  .cross-slot{min-height:40px!important;}
+
+  /* 中央列: 平面図が残りを使う、工程表はJS設定高さ維持 */
+  #pc{flex:1!important;min-height:80px!important;overflow:hidden!important;}
+  /* 印刷時: canvas・SVG・背景画像を同じサイズで重ね合わせ（ズレ防止）
+     inline style は beforeprint JS でクリアするので CSS側は inset:0 に任せる */
+  #pi-i{object-fit:fill!important;}
+  #cv{display:block!important;}
+  .sched-box{flex-shrink:0!important;overflow:visible!important;}
+
+  /* 右列: 写真が残りを使う */
+  .photos-area{flex:1!important;min-height:0!important;overflow:visible!important;}
+  .prow{flex:1!important;min-height:35px!important;}
+
+  .ann-del,#poly-hint{display:none!important;}
+  .cs-handle,.cs-del{display:none!important;}
+  .dz{border-style:solid!important;border-color:#ddd!important;}
+  .gcol-ctrl{display:none!important;}
+}
+</style>
+</head>
+<body>
+
+<!-- 印刷欄外：設定バー -->
+<div id="settings-bar" class="no-print">
+  <span>📍 位置図座標（Googleマップからコピー可）：</span>
+  <input type="text" id="map-coords" placeholder="38.4296, 141.3008" value="38.4296, 141.3008" style="width:160px;padding:2px 6px;border:1px solid #bbb;border-radius:3px;font-size:11px;" onkeydown="if(event.key===&#39;Enter&#39;)applyMapCoords()">
+  <button onclick="applyMapCoords()" style="padding:2px 8px;">地図を更新</button>
+  <button onclick="if(mapObj)mapObj.zoomIn()" style="padding:2px 6px;">＋拡大</button>
+  <button onclick="if(mapObj)mapObj.zoomOut()" style="padding:2px 6px;">−縮小</button>
+  <div class="sep"></div>
+  <span class="lbl">横断図高さ</span>
+  <button onclick="adjCrossH(-5)" style="padding:1px 7px;font-size:13px;font-weight:700;line-height:1;">−</button>
+  <span id="csh-val" style="font-size:11px;min-width:2.5em;text-align:center;display:inline-block;">130px</span>
+  <button onclick="adjCrossH(+5)" style="padding:1px 7px;font-size:13px;font-weight:700;line-height:1;">＋</button>
+</div>
+
+<!-- Toolbar -->
+<div id="toolbar">
+  <span class="lbl">描画：</span>
+  <button class="tbtn on" id="btn-pen" onclick="setTool(&#39;pen&#39;)" title="フリーハンド"><i class="ti ti-pencil"></i> ペン</button>
+  <button class="tbtn" id="btn-line" onclick="setTool(&#39;line&#39;)" title="直線"><i class="ti ti-minus"></i> 直線</button>
+  <button class="tbtn" id="btn-poly" onclick="setTool(&#39;poly&#39;)" title="多角形塗り"><i class="ti ti-vector-triangle"></i> 多角形</button>
+  <button class="tbtn" id="btn-rect" onclick="setTool(&#39;rect&#39;)" title="矩形塗り"><i class="ti ti-square"></i> 矩形</button>
+  <button class="tbtn" id="btn-dim" onclick="setTool(&#39;dim&#39;)" title="旗揚げ（2点クリック）"><i class="ti ti-ruler-2"></i> 旗揚げ</button>
+  <button class="tbtn" id="btn-arrow" onclick="setTool(&#39;arrow&#39;)" title="矢印（ドラッグ）"><i class="ti ti-arrow-up-right"></i> 矢印</button>
+  <button class="tbtn" id="btn-tbox" onclick="setTool(&#39;tbox&#39;)" title="テキストボックス（クリックで配置）"><i class="ti ti-text-size"></i> テキスト</button>
+  <button class="tbtn" id="btn-eraser" onclick="setTool(&#39;eraser&#39;)" title="消しゴム"><i class="ti ti-eraser"></i> 消す</button>
+  <div class="sep"></div>
+  <button class="clrbtn on" id="clr-k" onclick="pickColor(&#39;#1a1a1a&#39;)" title="黒" style="background:#1a1a1a;"></button>
+  <button class="clrbtn" id="clr-r" onclick="pickColor(&#39;#c0392b&#39;)" title="赤" style="background:#c0392b;"></button>
+  <button class="clrbtn" id="clr-g" onclick="pickColor(&#39;#1e7e1e&#39;)" title="緑" style="background:#1e7e1e;"></button>
+  <button class="clrbtn" id="clr-y" onclick="pickColor(&#39;#FCF16E&#39;)" title="黄" style="background:#FCF16E;"></button>
+  <button class="clrbtn" id="clr-p" onclick="pickColor(&#39;#5F4894&#39;)" title="紫" style="background:#5F4894;"></button>
+  <button class="clrbtn" id="clr-b" onclick="pickColor(&#39;#1955A6&#39;)" title="青" style="background:#1955A6;"></button>
+  <input type="color" value="#1a1a1a" onchange="pickColor(this.value)" title="カスタム色" style="width:22px;height:22px;border-radius:50%;border:1px solid #bbb;cursor:pointer;padding:0;flex-shrink:0;">
+  <div class="sep"></div>
+  <span class="lbl">太さ</span>
+  <button onclick="adjBrush(-1)" style="padding:1px 7px;font-size:13px;font-weight:700;line-height:1;">−</button>
+  <span id="bsv" style="font-size:11px;min-width:2em;text-align:center;display:inline-block;">2</span>
+  <button onclick="adjBrush(+1)" style="padding:1px 7px;font-size:13px;font-weight:700;line-height:1;">＋</button>
+  <div class="sep"></div>
+  <span class="lbl">塗り透過</span>
+  <button onclick="adjOpacity(-5)" style="padding:1px 7px;font-size:13px;font-weight:700;line-height:1;">−</button>
+  <span id="opv" style="font-size:11px;min-width:28px;">70%</span>
+  <button onclick="adjOpacity(+5)" style="padding:1px 7px;font-size:13px;font-weight:700;line-height:1;">＋</button>
+  <div class="sep"></div>
+  <span class="lbl">文字サイズ</span>
+  <button onclick="adjFontSz(-2)" style="padding:1px 7px;font-size:13px;font-weight:700;line-height:1;">−</button>
+  <span id="fsv" style="font-size:11px;min-width:2.5em;text-align:center;display:inline-block;">12px</span>
+  <button onclick="adjFontSz(+2)" style="padding:1px 7px;font-size:13px;font-weight:700;line-height:1;">＋</button>
+  <div class="sep"></div>
+  <button onclick="undoDraw()" title="元に戻す Ctrl+Z" style="font-size:12px;padding:3px 8px;"><i class="ti ti-arrow-back-up"></i> 戻す</button>
+  <button onclick="clearAll()" style="font-size:12px;padding:3px 8px;color:#c00;" title="全消去"><i class="ti ti-trash"></i></button>
+  <div class="sep"></div>
+  <button onclick="exportData()" style="font-size:12px;padding:3px 10px;background:#2d6a4f;color:white;border-color:#2d6a4f;cursor:pointer;" title="現在の状態をJSONファイルに保存">💾 保存</button>
+  <label style="font-size:12px;padding:3px 10px;background:#1a5276;color:white;border:1px solid #1a5276;border-radius:4px;cursor:pointer;" title="JSONファイルを読み込む">📂 読込
+    <input type="file" id="import-file" accept=".json" onchange="importData(this)" style="display:none;">
+  </label>
+  <div class="sep"></div>
+  <button onclick="openCfg(&#39;legend&#39;)" style="font-size:12px;padding:3px 12px;background:#555;color:white;border-color:#555;cursor:pointer;" title="凡例・工程表セル色を設定">⚙ 設定</button>
+  <div class="sep"></div>
+  <button onclick="window.print()" style="font-size:12px;padding:3px 14px;background:#1e3a6e;color:white;border-color:#1e3a6e;">
+    <i class="ti ti-printer"></i> 印刷・PDF
+  </button>
+</div>
+
+<div id="tip-bar">ドラッグでフリーハンド</div>
+
+<!-- Sheet -->
+<div id="sheet">
+  <div class="title-bar">
+    <span contenteditable="" class="t-num">（一）</span>
+    <span contenteditable="" class="t-route">河南南郷線</span>
+    <span contenteditable="" class="t-proj">　軽井沢道路改良事業</span>
+    <span class="t-hint">テキストはクリックで編集 ／ パネル境界をドラッグでリサイズ</span>
+  </div>
+
+  <div class="body-grid" id="body-grid">
+
+    <!-- ===== LEFT ===== -->
+    <div class="left-col" id="left-col">
+      <div class="ov-box" id="ov-box" style="height:255px;">
+        <div class="ov-title">【事業概要】</div>
+        <table class="ov-table"><tbody id="ov-tbody"><tr><td class="ov-lbl"><span contenteditable="" onblur="ovRows[0].label=this.textContent" style="outline:none;border-bottom:1px dotted #ddd;display:block;">箇所名</span></td><td class="ov-val"><span contenteditable="" onblur="ovRows[0].value=this.textContent" style="outline:none;border-bottom:1px dotted #ddd;display:block;">石巻市北村字軽井沢前地内</span></td><td class="no-print" style="width:18px;vertical-align:top;padding-top:3px;"><button onclick="ovRows.splice(0,1);rOv()" style="font-size:9px;padding:0 4px;color:#aaa;background:none;border:none;cursor:pointer;">×</button></td></tr><tr><td class="ov-lbl"><span contenteditable="" onblur="ovRows[1].label=this.textContent" style="outline:none;border-bottom:1px dotted #ddd;display:block;">延長・規模</span></td><td class="ov-val"><span contenteditable="" onblur="ovRows[1].value=this.textContent" style="outline:none;border-bottom:1px dotted #ddd;display:block;">L=1,340m　3種3級(50Km/h)</span></td><td class="no-print" style="width:18px;vertical-align:top;padding-top:3px;"><button onclick="ovRows.splice(1,1);rOv()" style="font-size:9px;padding:0 4px;color:#aaa;background:none;border:none;cursor:pointer;">×</button></td></tr><tr><td class="ov-lbl"><span contenteditable="" onblur="ovRows[2].label=this.textContent" style="outline:none;border-bottom:1px dotted #ddd;display:block;">幅　　員</span></td><td class="ov-val"><span contenteditable="" onblur="ovRows[2].value=this.textContent" style="outline:none;border-bottom:1px dotted #ddd;display:block;">W=6.0(10.5)m(2車線)</span></td><td class="no-print" style="width:18px;vertical-align:top;padding-top:3px;"><button onclick="ovRows.splice(2,1);rOv()" style="font-size:9px;padding:0 4px;color:#aaa;background:none;border:none;cursor:pointer;">×</button></td></tr><tr><td class="ov-lbl"><span contenteditable="" onblur="ovRows[3].label=this.textContent" style="outline:none;border-bottom:1px dotted #ddd;display:block;">交　通　量</span></td><td class="ov-val"><span contenteditable="" onblur="ovRows[3].value=this.textContent" style="outline:none;border-bottom:1px dotted #ddd;display:block;">現況3,353台/日(H27センサス)</span></td><td class="no-print" style="width:18px;vertical-align:top;padding-top:3px;"><button onclick="ovRows.splice(3,1);rOv()" style="font-size:9px;padding:0 4px;color:#aaa;background:none;border:none;cursor:pointer;">×</button></td></tr><tr><td class="ov-lbl"><span contenteditable="" onblur="ovRows[4].label=this.textContent" style="outline:none;border-bottom:1px dotted #ddd;display:block;">着手年度</span></td><td class="ov-val"><span contenteditable="" onblur="ovRows[4].value=this.textContent" style="outline:none;border-bottom:1px dotted #ddd;display:block;">令和5年度</span></td><td class="no-print" style="width:18px;vertical-align:top;padding-top:3px;"><button onclick="ovRows.splice(4,1);rOv()" style="font-size:9px;padding:0 4px;color:#aaa;background:none;border:none;cursor:pointer;">×</button></td></tr></tbody></table>
+        <button class="no-print" onclick="addOvRow()" style="font-size:9px;margin-top:3px;padding:1px 8px;">＋ 行追加</button>
+      </div>
+      <div class="row-handle" id="rh-ov"><span></span><span></span><span></span></div>
+      <div class="cross-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+          <div class="ov-title" style="margin:0;flex:1;">標準横断図</div>
+          <button class="no-print" onclick="crossSecs.push(null);rCross()" style="font-size:9px;padding:1px 7px;" title="枠を追加">＋</button>
+        </div>
+        <div id="cross-slots" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;min-height:0;padding-top:3px;"><div class="cross-slot" id="cs-0" ondragover="csDragOver(event,0)" ondragleave="csDragLeave(0)" ondrop="csDrop(event,0)"><span class="cs-handle no-print" draggable="true" ondragstart="csDragStart(event,0)" title="ドラッグで並び替え">⠿</span><div class="cs-img dz" id="cs-zone-0" style="min-height:130px;"><label for="cs-file-0" style="position:absolute;inset:0;cursor:pointer;z-index:2;display:block;" title="クリックで画像を選択"></label><span class="hint">クリックまたは<br>ドロップで追加</span></div><span class="cs-del no-print" onclick="crossSecs.splice(0,1);rCross()" title="削除">×</span><input type="file" id="cs-file-0" accept="image/*" style="display:none" onchange="loadCsImg(this,0)"></div></div>
+      </div>
+    </div>
+
+    <div class="col-handle" id="ch-left"><span></span><span></span><span></span></div>
+
+    <!-- ===== CENTER ===== -->
+    <div class="center-col" id="center-col">
+      <div class="plan-label">平面図</div>
+      <div id="pc">
+        <button id="plan-change-btn" onclick="clearPlanImg()" class="no-print" style="display:none;position:absolute;top:6px;right:8px;z-index:10;font-size:10px;padding:2px 10px;background:rgba(180,40,40,0.85);color:white;border:none;border-radius:4px;cursor:pointer;" title="画像を削除して新しい画像を選択">✕ 画像を変更</button>
+        <div id="ph">
+          <i class="ti ti-map-2" style="font-size:38px;color:#ccc;"></i>
+          <span style="font-size:11px;color:#bbb;">平面図の画像をドロップ、またはボタンで追加</span>
+          <div style="display:flex;gap:8px;">
+            <button onclick="event.stopPropagation();trig(&#39;pi&#39;)" style="font-size:11px;padding:4px 14px;"><i class="ti ti-upload"></i> 画像を選択</button>
+            <button onclick="event.stopPropagation();startBlank()" style="font-size:11px;padding:4px 14px;"><i class="ti ti-pencil"></i> 空白で描画開始</button>
+          </div>
+        </div>
+        <img id="pi-i">
+        <canvas id="cv"></canvas>
+        <svg id="ann-svg"></svg>
+        <div id="poly-hint"></div>
+        <input type="file" id="pi" accept="image/*" style="display:none" onchange="lp(&#39;pi&#39;)">
+      </div>
+      <div class="row-handle" id="rh-sched"><span></span><span></span><span></span></div>
+      <div class="sched-box" id="sched-box" style="height:185px;">
+        <div class="ov-title">事業工程</div>
+        <div style="overflow-x:auto;">
+          <table id="gt">
+            <colgroup id="gt-cg"><col><col style="width:60px"><col style="width:60px"><col style="width:60px"><col style="width:60px"><col class="no-print" style="width:24px"></colgroup>
+            <thead id="gt-head"><tr><th style="text-align:left;padding:2px 4px;background:#3a3a3a;color:white;">項　目</th><th style="background:#3a3a3a;color:white;padding:1px 2px;"><div class="gcol-ctrl no-print"><input type="color" value="#3a3a3a" onchange="ganttCols[0].color=this.value;rGantt()" style="width:13px;height:11px;border:none;padding:0;cursor:pointer;" title="色を変更"><button onclick="delGanttCol(0)" style="font-size:8px;background:rgba(255,255,255,.2);border:none;color:white;cursor:pointer;padding:0 2px;border-radius:2px;" title="列削除">×</button></div><span contenteditable="" class="gcol-name" onblur="ganttCols[0].name=this.textContent">～R6年度</span></th><th style="background:#3a3a3a;color:white;padding:1px 2px;"><div class="gcol-ctrl no-print"><input type="color" value="#3a3a3a" onchange="ganttCols[1].color=this.value;rGantt()" style="width:13px;height:11px;border:none;padding:0;cursor:pointer;" title="色を変更"><button onclick="delGanttCol(1)" style="font-size:8px;background:rgba(255,255,255,.2);border:none;color:white;cursor:pointer;padding:0 2px;border-radius:2px;" title="列削除">×</button></div><span contenteditable="" class="gcol-name" onblur="ganttCols[1].name=this.textContent">R7年度</span></th><th style="background:#9b1c1c;color:white;padding:1px 2px;"><div class="gcol-ctrl no-print"><input type="color" value="#9b1c1c" onchange="ganttCols[2].color=this.value;rGantt()" style="width:13px;height:11px;border:none;padding:0;cursor:pointer;" title="色を変更"><button onclick="delGanttCol(2)" style="font-size:8px;background:rgba(255,255,255,.2);border:none;color:white;cursor:pointer;padding:0 2px;border-radius:2px;" title="列削除">×</button></div><span contenteditable="" class="gcol-name" onblur="ganttCols[2].name=this.textContent">R8年度</span></th><th style="background:#3a3a3a;color:white;padding:1px 2px;"><div class="gcol-ctrl no-print"><input type="color" value="#3a3a3a" onchange="ganttCols[3].color=this.value;rGantt()" style="width:13px;height:11px;border:none;padding:0;cursor:pointer;" title="色を変更"><button onclick="delGanttCol(3)" style="font-size:8px;background:rgba(255,255,255,.2);border:none;color:white;cursor:pointer;padding:0 2px;border-radius:2px;" title="列削除">×</button></div><span contenteditable="" class="gcol-name" onblur="ganttCols[3].name=this.textContent">R9以降</span></th><th class="no-print" style="background:#555;padding:1px;text-align:center;"><button onclick="addGanttCol()" style="font-size:10px;background:none;border:1px solid rgba(255,255,255,.4);color:white;cursor:pointer;padding:0 4px;border-radius:2px;" title="列追加">＋</button></th></tr></thead>
+            <tbody id="gb"><tr><td contenteditable="" style="outline:none;padding:2px 4px;" onblur="ganttRows[0].n=this.textContent">用地確保</td><td data-ri="0" data-ci="0" style="background:#3a3a3a;color:white;text-align:center;cursor:pointer;">■</td><td data-ri="0" data-ci="1" style="background:#3a3a3a;color:white;text-align:center;cursor:pointer;">■</td><td data-ri="0" data-ci="2" style="background:white;color:;text-align:center;cursor:pointer;"></td><td data-ri="0" data-ci="3" style="background:white;color:;text-align:center;cursor:pointer;"></td><td class="no-print" onclick="delGanttRow(0)" style="text-align:center;cursor:pointer;color:#ccc;font-size:11px;">×</td></tr><tr><td contenteditable="" style="outline:none;padding:2px 4px;" onblur="ganttRows[1].n=this.textContent">道路改良工事（起点～中央）</td><td data-ri="1" data-ci="0" style="background:white;color:;text-align:center;cursor:pointer;"></td><td data-ri="1" data-ci="1" style="background:#3a3a3a;color:white;text-align:center;cursor:pointer;">■</td><td data-ri="1" data-ci="2" style="background:#9b1c1c;color:white;text-align:center;cursor:pointer;">■</td><td data-ri="1" data-ci="3" style="background:white;color:;text-align:center;cursor:pointer;"></td><td class="no-print" onclick="delGanttRow(1)" style="text-align:center;cursor:pointer;color:#ccc;font-size:11px;">×</td></tr><tr><td contenteditable="" style="outline:none;padding:2px 4px;" onblur="ganttRows[2].n=this.textContent">市道付替・舗装工事（中央）</td><td data-ri="2" data-ci="0" style="background:white;color:;text-align:center;cursor:pointer;"></td><td data-ri="2" data-ci="1" style="background:white;color:;text-align:center;cursor:pointer;"></td><td data-ri="2" data-ci="2" style="background:#9b1c1c;color:white;text-align:center;cursor:pointer;">■</td><td data-ri="2" data-ci="3" style="background:white;color:;text-align:center;cursor:pointer;"></td><td class="no-print" onclick="delGanttRow(2)" style="text-align:center;cursor:pointer;color:#ccc;font-size:11px;">×</td></tr><tr><td contenteditable="" style="outline:none;padding:2px 4px;" onblur="ganttRows[3].n=this.textContent">道路改良・舗装工事（中央～終点）</td><td data-ri="3" data-ci="0" style="background:white;color:;text-align:center;cursor:pointer;"></td><td data-ri="3" data-ci="1" style="background:white;color:;text-align:center;cursor:pointer;"></td><td data-ri="3" data-ci="2" style="background:#9b1c1c;color:white;text-align:center;cursor:pointer;">■</td><td data-ri="3" data-ci="3" style="background:#3a3a3a;color:white;text-align:center;cursor:pointer;">■</td><td class="no-print" onclick="delGanttRow(3)" style="text-align:center;cursor:pointer;color:#ccc;font-size:11px;">×</td></tr></tbody>
+          </table>
+        </div>
+        <button class="no-print" onclick="addGanttRow()" style="font-size:9px;margin-top:4px;padding:2px 10px;"><i class="ti ti-plus"></i> 行追加</button>
+        <div id="na" style="margin-top:4px;font-size:10.5px;color:#333;"><div style="display:flex;align-items:flex-start;gap:3px;margin-bottom:2px;"><span style="color:#555;flex-shrink:0;">○</span><span contenteditable="" data-ni="0" style="flex:1;outline:none;" onblur="notes[+this.dataset.ni]=this.textContent">R7年度は起点～中央の道路改良工事を施工</span><button class="no-print" onclick="notes.splice(0,1);rNotes();" style="font-size:10px;background:none;border:none;cursor:pointer;color:#ccc;padding:0 3px;flex-shrink:0;">×</button></div><div style="display:flex;align-items:flex-start;gap:3px;margin-bottom:2px;"><span style="color:#555;flex-shrink:0;">○</span><span contenteditable="" data-ni="1" style="flex:1;outline:none;" onblur="notes[+this.dataset.ni]=this.textContent">R8年度に市道付替や舗装工事を施工し、起点～中央まで部分供用開始予定</span><button class="no-print" onclick="notes.splice(1,1);rNotes();" style="font-size:10px;background:none;border:none;cursor:pointer;color:#ccc;padding:0 3px;flex-shrink:0;">×</button></div></div>
+        <button class="no-print" onclick="addNote()" style="font-size:9px;padding:2px 8px;margin-top:2px;">○ メモ追加</button>
+      </div>
+    </div>
+
+    <div class="col-handle" id="ch-right"><span></span><span></span><span></span></div>
+
+    <!-- ===== RIGHT ===== -->
+    <div class="right-col">
+      <!-- 位置図 (Leaflet GSI) - 高さ可変 -->
+      <div id="map-sec" class="rsec" style="height:280px;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;">
+        <div class="ov-title">位置図</div>
+        <div id="map-container" style="flex:1;min-height:0;position:relative;z-index:0;" class="leaflet-container leaflet-touch leaflet-retina leaflet-fade-anim leaflet-grab leaflet-touch-drag leaflet-touch-zoom" tabindex="0"><div class="leaflet-pane leaflet-map-pane" style="transform: translate3d(0px, 0px, 0px);"><div class="leaflet-pane leaflet-tile-pane"><div class="leaflet-layer " style="z-index: 1; opacity: 1;"><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 18; transform: translate3d(0px, 0px, 0px) scale(1);"><img alt="" src="./index_files/3146.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-11px, -254px, 0px); opacity: 1;"><img alt="" src="./index_files/3147.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-11px, 2px, 0px); opacity: 1;"></div></div></div><div class="leaflet-pane leaflet-overlay-pane"><svg pointer-events="none" class="leaflet-zoom-animated" width="205" height="280" viewBox="-17 -23 205 280" style="transform: translate3d(-17px, -23px, 0px);"><g><path class="leaflet-interactive" stroke="red" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="red" fill-opacity="0" fill-rule="evenodd" d="M78,116a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 "></path></g></svg></div><div class="leaflet-pane leaflet-shadow-pane"></div><div class="leaflet-pane leaflet-marker-pane"></div><div class="leaflet-pane leaflet-tooltip-pane"></div><div class="leaflet-pane leaflet-popup-pane"></div><div class="leaflet-proxy leaflet-zoom-animated" style="transform: translate3d(1.87171e+06px, 805746px, 0px) scale(4096);"></div></div><div class="leaflet-control-container"><div class="leaflet-top leaflet-left"></div><div class="leaflet-top leaflet-right"></div><div class="leaflet-bottom leaflet-left"></div><div class="leaflet-bottom leaflet-right"></div></div></div>
+        <div style="font-size:8px;color:#999;text-align:right;flex-shrink:0;margin-top:1px;">出典：国土地理院</div>
+      </div>
+      <div class="row-handle" id="rh-map" title="ドラッグで位置図の高さを調整"><span></span><span></span><span></span></div>
+      <!-- 凡例 - 高さ可変 -->
+      <div id="legend-sec" class="rsec" style="height:90px;overflow:hidden;flex-shrink:0;display:flex;flex-direction:column;">
+        <div class="ov-title">凡例</div>
+        <div id="legend-content" style="flex:1;overflow-y:auto;padding-top:2px;"><div class="lgrow"><div class="lgbox" style="background:#1a1a1a;border-radius:2px;"></div><span>～R7完成済</span></div><div class="lgrow"><div class="lgbox" style="background:#c0392b;border-radius:2px;"></div><span>R8施工</span></div><div class="lgrow"><div class="lgbox" style="background:#009D5B;border-radius:2px;"></div><span>R9以降施工予定</span></div><button class="no-print" onclick="openCfg(&#39;legend&#39;)" style="font-size:9px;padding:1px 6px;margin-top:3px;opacity:0.65;cursor:pointer;">✎ 凡例編集</button></div>
+      </div>
+      <div class="row-handle" id="rh-legend" title="ドラッグで凡例の高さを調整"><span></span><span></span><span></span></div>
+      <!-- 現地写真 (dynamic) -->
+      <div id="photos-area" class="photos-area"><div class="prow"><span class="pnum">①</span><div class="dz" id="pz-0" onclick="trig(&#39;pf-0&#39;)" style="flex:1;"><span class="hint">現地写真1</span></div><button class="no-print" onclick="sitePhotos.splice(0,1);rPhotos()" style="font-size:10px;background:none;border:none;cursor:pointer;color:#bbb;padding:0 2px;flex-shrink:0;" title="削除">×</button><input type="file" id="pf-0" accept="image/*" style="display:none" onchange="loadPhoto(this,0)"></div><div class="prow"><span class="pnum">②</span><div class="dz" id="pz-1" onclick="trig(&#39;pf-1&#39;)" style="flex:1;"><span class="hint">現地写真2</span></div><button class="no-print" onclick="sitePhotos.splice(1,1);rPhotos()" style="font-size:10px;background:none;border:none;cursor:pointer;color:#bbb;padding:0 2px;flex-shrink:0;" title="削除">×</button><input type="file" id="pf-1" accept="image/*" style="display:none" onchange="loadPhoto(this,1)"></div><div class="prow"><span class="pnum">③</span><div class="dz" id="pz-2" onclick="trig(&#39;pf-2&#39;)" style="flex:1;"><span class="hint">現地写真3</span></div><button class="no-print" onclick="sitePhotos.splice(2,1);rPhotos()" style="font-size:10px;background:none;border:none;cursor:pointer;color:#bbb;padding:0 2px;flex-shrink:0;" title="削除">×</button><input type="file" id="pf-2" accept="image/*" style="display:none" onchange="loadPhoto(this,2)"></div><button class="no-print" onclick="sitePhotos.push(null);rPhotos()" style="font-size:9px;padding:2px 8px;margin-top:2px;">＋ 写真追加</button></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== 設定パネル（凡例・工程表色）===== -->
+<div id="cfg-overlay" class="no-print" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9998;" onclick="closeCfg()"></div>
+<div id="cfg-panel" class="no-print" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:white;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,.4);z-index:9999;width:560px;max-width:95vw;max-height:82vh;flex-direction:column;font-family:&#39;Meiryo&#39;,sans-serif;font-size:13px;">
+  <div style="background:#1e3a6e;color:white;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-radius:8px 8px 0 0;flex-shrink:0;">
+    <span style="font-size:14px;font-weight:700;">⚙ 設定パネル</span>
+    <button onclick="closeCfg()" style="background:none;border:none;color:white;font-size:24px;cursor:pointer;line-height:1;padding:0 4px;">×</button>
+  </div>
+  <div style="display:flex;border-bottom:2px solid #e0e0e0;flex-shrink:0;padding:0 8px;gap:4px;">
+    <button id="cfgtab-legend" onclick="switchCfg(&#39;legend&#39;)" style="padding:10px 20px;border:none;border-bottom:3px solid #1e3a6e;background:none;font-size:13px;cursor:pointer;color:#1e3a6e;font-weight:700;margin-bottom:-2px;">📋 凡例設定</button>
+    <button id="cfgtab-gantt" onclick="switchCfg(&#39;gantt&#39;)" style="padding:10px 20px;border:none;border-bottom:3px solid transparent;background:none;font-size:13px;cursor:pointer;color:#888;font-weight:400;">🎨 工程表セル色・幅</button>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:16px 20px;">
+    <div id="cfg-legend-pane">
+      <p style="font-size:12px;color:#666;margin:0 0 12px;">■カラーボックスをクリックして色変更、テキストを直接入力して変更します。</p>
+      <div id="cfg-legend-list"></div>
+      <button onclick="cfgAddLegend()" style="margin-top:10px;padding:5px 16px;font-size:12px;cursor:pointer;border:1px solid #bbb;border-radius:4px;">＋ 凡例追加</button>
+    </div>
+    <div id="cfg-gantt-pane" style="display:none;">
+      <!-- 工程表列幅 -->
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f0f4ff;border-radius:6px;border:1px solid #d0d8f0;margin-bottom:14px;display:inline-flex;">
+        <span style="font-weight:600;font-size:12px;color:#333;">工程表 列幅</span>
+        <button onclick="adjYColW(-5)" style="padding:1px 10px;font-size:14px;font-weight:700;">−</button>
+        <span id="cfg-yw-val" style="min-width:3em;text-align:center;font-size:12px;font-weight:600;">60px</span>
+        <button onclick="adjYColW(+5)" style="padding:1px 10px;font-size:14px;font-weight:700;">＋</button>
+      </div>
+      <!-- 列カラー -->
+      <p style="font-size:12px;color:#666;margin:0 0 10px;">各列のタイトル色・塗りつぶし色を変更します。（セルON/OFFはシート上で直接クリック）</p>
+      <div id="cfg-gantt-grid" style="overflow-x:auto;"></div>
+    </div>
+  </div>
+  <div style="padding:12px 20px;border-top:1px solid #e0e0e0;display:flex;justify-content:flex-end;gap:8px;flex-shrink:0;background:#fafafa;border-radius:0 0 8px 8px;">
+    <button onclick="closeCfg()" style="padding:6px 18px;font-size:13px;background:#1e3a6e;color:white;border:none;border-radius:4px;cursor:pointer;font-weight:700;">閉じる</button>
+  </div>
+</div>
+
+
+<script src="./index_files/leaflet.js.ダウンロード"></script>
+<script>
+// ===== State =====
+var colLeft=175,colRight=200,schedH=185,ovH=255;
+var yearColW=60;
+
+var ovRows=[
+  {label:'箇所名',     value:'石巻市北村字軽井沢前地内'},
+  {label:'延長・規模', value:'L=1,340m　3種3級(50Km/h)'},
+  {label:'幅　　員',   value:'W=6.0(10.5)m(2車線)'},
+  {label:'交　通　量', value:'現況3,353台/日(H27センサス)'},
+  {label:'着手年度',   value:'令和5年度'}
+];
+
+var crossSecs=[null];
+var csDragSrc=null;
+
+var ganttCols=[
+  {name:'～R6年度',color:'#3a3a3a'},
+  {name:'R7年度',  color:'#3a3a3a'},
+  {name:'R8年度',  color:'#9b1c1c'},
+  {name:'R9以降',  color:'#3a3a3a'}
+];
+var ganttRows=[
+  {n:'用地確保',c:[1,1,0,0]},
+  {n:'道路改良工事（起点～中央）',c:[0,1,1,0]},
+  {n:'市道付替・舗装工事（中央）',c:[0,0,1,0]},
+  {n:'道路改良・舗装工事（中央～終点）',c:[0,0,1,1]}
+];
+var notes=[
+  'R7年度は起点～中央の道路改良工事を施工',
+  'R8年度に市道付替や舗装工事を施工し、起点～中央まで部分供用開始予定'
+];
+
+var CIRC=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
+var sitePhotos=[null,null,null];
+
+var tool='pen',drawColor='#1a1a1a',brushSz=2,fillAlpha=0.30;
+var isDown=false,sx=0,sy=0,snap=null,ctx=null,hist=[];
+var cvW=0,cvH=0,cvRW=0,cvRH=0;
+var dimP1=null;
+var polyPts=[],polySnap=null;
+var annotations=[],annId=0;
+var keyAdded=false;
+
+var mapObj=null,mapCircle=null;
+var mapLat=38.4296,mapLng=141.3008;
+var crossImgH=130;
+var mapSecH=280,legendH=110;
+var legendItems=[{color:'#1a1a1a',text:'～R7完成済'},{color:'#c0392b',text:'R8施工'},{color:'#009D5B',text:'R9以降施工予定'}];
+
+// ===== Layout resize =====
+function updateLayout(){
+  document.getElementById('body-grid').style.gridTemplateColumns=
+    colLeft+'px 8px 1fr 8px '+colRight+'px';
+  document.documentElement.style.setProperty('--col-left',colLeft+'px');
+  document.documentElement.style.setProperty('--col-right',colRight+'px');
+  document.getElementById('ov-box').style.height=ovH+'px';
+  document.getElementById('sched-box').style.height=schedH+'px';
+  if(ctx){
+    var cv=document.getElementById('cv'),con=document.getElementById('pc');
+    cv.style.width=con.offsetWidth+'px';cv.style.height=con.offsetHeight+'px';
+    // SVGもキャンバスと同じCSS表示サイズに（viewBoxはそのまま→座標比例スケール）
+    var svg2=document.getElementById('ann-svg');
+    if(svg2){svg2.style.width=con.offsetWidth+'px';svg2.style.height=con.offsetHeight+'px';}
+  }
+  var ms=document.getElementById('map-sec');if(ms)ms.style.height=mapSecH+'px';
+  var ls=document.getElementById('legend-sec');if(ls)ls.style.height=legendH+'px';
+  if(mapObj) setTimeout(function(){mapObj.invalidateSize();},60);
+}
+
+function setupResizeHandle(hId,type){
+  var h=document.getElementById(hId);
+  h.addEventListener('mousedown',function(e){
+    e.preventDefault();h.classList.add('active');
+    var sx2=e.clientX,sy2=e.clientY;
+    var v0=(type==='col-left')?colLeft:(type==='col-right')?colRight:(type==='row-sched')?schedH:
+           (type==='row-map')?mapSecH:(type==='row-legend')?legendH:ovH;
+    document.body.style.cursor=(type.startsWith('col'))?'col-resize':'row-resize';
+    document.body.style.userSelect='none';
+    function mv(ev){
+      var dx=ev.clientX-sx2,dy=ev.clientY-sy2;
+      if(type==='col-left')        colLeft  =Math.max(140,Math.min(380,v0+dx));
+      else if(type==='col-right')   colRight =Math.max(120,Math.min(300,v0-dx));
+      else if(type==='row-sched')   schedH   =Math.max(80, Math.min(400,v0-dy));
+      else if(type==='row-ov')      ovH      =Math.max(80, Math.min(420,v0+dy));
+      else if(type==='row-map')     mapSecH  =Math.max(70, Math.min(300,v0+dy));
+      else if(type==='row-legend')  legendH  =Math.max(50, Math.min(200,v0+dy));
+      updateLayout();
+      if(type==='row-sched'){
+        requestAnimationFrame(function(){
+          var pc=document.getElementById('pc');if(!pc)return;
+          var pcH=pc.offsetHeight;if(pcH<50)return;
+          var tot=mapSecH+legendH,ratio=tot>0?mapSecH/tot:0.65;
+          mapSecH=Math.max(60,Math.round(pcH*ratio));
+          legendH=Math.max(40,pcH-mapSecH);
+          var ms=document.getElementById('map-sec');if(ms)ms.style.height=mapSecH+'px';
+          var ls=document.getElementById('legend-sec');if(ls)ls.style.height=legendH+'px';
+          if(mapObj)mapObj.invalidateSize();
+        });
+      }
+    }
+    function up(){h.classList.remove('active');document.body.style.cursor='';document.body.style.userSelect='';document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);}
+    document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+  });
+}
+
+// ===== Tool / Color =====
+
+function drawArrow(cx,x1,y1,x2,y2,color,lw){
+  var dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy);if(len<2)return;
+  var headLen=Math.max(14,lw*6),angle=Math.atan2(dy,dx);
+  cx.save();cx.strokeStyle=color;cx.fillStyle=color;cx.lineWidth=lw;cx.lineCap='round';
+  // shaft（矢印の根元から先端手前まで）
+  var shaftEnd=Math.max(len-headLen*0.7,len*0.5);
+  cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x1+Math.cos(angle)*shaftEnd,y1+Math.sin(angle)*shaftEnd);cx.stroke();
+  // arrowhead
+  cx.beginPath();
+  cx.moveTo(x2,y2);
+  cx.lineTo(x2-headLen*Math.cos(angle-Math.PI/6),y2-headLen*Math.sin(angle-Math.PI/6));
+  cx.lineTo(x2-headLen*Math.cos(angle+Math.PI/6),y2-headLen*Math.sin(angle+Math.PI/6));
+  cx.closePath();cx.fill();
+  cx.restore();
+}
+
+function adjBrush(d){
+  brushSz=Math.max(1,Math.min(20,brushSz+d));
+  var el=document.getElementById('bsv');if(el)el.textContent=brushSz;
+}
+function adjOpacity(d){
+  // pct = 透過率 (0%=不透明, 100%=透明)
+  var pct=Math.round((1-fillAlpha)*100);
+  pct=Math.max(0,Math.min(95,pct+d));
+  fillAlpha=1-pct/100;
+  var el=document.getElementById('opv');if(el)el.textContent=pct+'%';
+}
+var TIPS={pen:'ドラッグでフリーハンド',line:'ドラッグで直線',poly:'クリックで頂点 → ダブルクリックで確定 | ESCでキャンセル',rect:'ドラッグで矩形',dim:'①起点 → ②終点クリック | テキストドラッグ移動・ダブルクリック編集',arrow:'ドラッグで矢印を引く',tbox:'クリックでテキストボックスを配置 | ドラッグ移動・ダブルクリック編集',eraser:'ドラッグで消しゴム'};
+function setTool(t){
+  tool=t;document.querySelectorAll('.tbtn').forEach(function(b){b.classList.remove('on');});
+  var b=document.getElementById('btn-'+t);if(b)b.classList.add('on');
+  if(ctx)ctx.canvas.style.cursor=(t==='eraser')?'cell':'crosshair';
+  document.getElementById('tip-bar').textContent=TIPS[t]||'';
+}
+var CLR_IDS={'#1a1a1a':'clr-k','#c0392b':'clr-r','#1e7e1e':'clr-g','#FCF16E':'clr-y','#5F4894':'clr-p','#1955A6':'clr-b'};
+function pickColor(c){
+  drawColor=c;document.querySelectorAll('.clrbtn').forEach(function(b){b.classList.remove('on');});
+  if(CLR_IDS[c]){var b=document.getElementById(CLR_IDS[c]);if(b)b.classList.add('on');}
+}
+
+// ===== Image utils =====
+function trig(id){document.getElementById(id).click();}
+function li(iId,imgId,hintId){
+  var f=document.getElementById(iId).files[0];if(!f)return;
+  var r=new FileReader();r.onload=function(e){
+    var img=document.getElementById(imgId);img.src=e.target.result;img.style.display='block';
+    var h=document.getElementById(hintId);if(h)h.style.display='none';
+  };r.readAsDataURL(f);
+}
+
+function clearPlanImg(){
+  if(!confirm('現在の平面図画像を削除して、新しい画像を選択できるようにしますか？\n（描画した内容も消えます）')) return;
+  var piEl=document.getElementById('pi-i');
+  piEl.src=''; piEl.style.display='none';
+  // キャンバスもクリア
+  if(ctx){ ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cvRW,cvRH); ctx.restore(); hist=[]; }
+  ctx=null; cvRW=0; cvRH=0;
+  // SVG注記もクリア（位置がズレるため）
+  annotations=[]; renderAnnotations();
+  // プレースホルダーを表示
+  document.getElementById('ph').style.display='flex';
+  // 変更ボタンを非表示
+  document.getElementById('plan-change-btn').style.display='none';
+}
+function lp(iId){
+  var f=document.getElementById(iId).files[0];if(!f)return;
+  var r=new FileReader();r.onload=function(e){
+    document.getElementById('pi-i').src=e.target.result;
+    document.getElementById('pi-i').style.display='block';
+    document.getElementById('ph').style.display='none';
+    var cb=document.getElementById('plan-change-btn');if(cb)cb.style.display='block';
+    initCv();
+  };r.readAsDataURL(f);
+}
+function startBlank(){document.getElementById('ph').style.display='none';initCv();}
+
+// ===== 事業概要 =====
+function rOv(){
+  var tbody=document.getElementById('ov-tbody');
+  tbody.innerHTML=ovRows.map(function(row,i){
+    return '<tr>'+
+      '<td class="ov-lbl"><span contenteditable onblur="ovRows['+i+'].label=this.textContent" style="outline:none;border-bottom:1px dotted #ddd;display:block;">'+esc(row.label)+'</span></td>'+
+      '<td class="ov-val"><span contenteditable onblur="ovRows['+i+'].value=this.textContent" style="outline:none;border-bottom:1px dotted #ddd;display:block;">'+esc(row.value)+'</span></td>'+
+      '<td class="no-print" style="width:18px;vertical-align:top;padding-top:3px;">'+
+        '<button onclick="ovRows.splice('+i+',1);rOv()" style="font-size:9px;padding:0 4px;color:#aaa;background:none;border:none;cursor:pointer;">×</button>'+
+      '</td>'+
+    '</tr>';
+  }).join('');
+}
+function addOvRow(){ovRows.push({label:'項目',value:''});rOv();}
+
+// ===== 標準横断図 =====
+function rCross(){
+  var container=document.getElementById('cross-slots');
+  var html='';
+  crossSecs.forEach(function(src,i){
+    html+='<div class="cross-slot" id="cs-'+i+'"'+
+      ' ondragover="csDragOver(event,'+i+')" ondragleave="csDragLeave('+i+')" ondrop="csDrop(event,'+i+')">';
+    html+='<span class="cs-handle no-print" draggable="true" ondragstart="csDragStart(event,'+i+')" title="ドラッグで並び替え">⠿</span>';
+    html+='<div class="cs-img dz" id="cs-zone-'+i+'" style="min-height:'+crossImgH+'px;">';
+    html+='<label for="cs-file-'+i+'" style="position:absolute;inset:0;cursor:pointer;z-index:2;display:block;" title="クリックで画像を選択"></label>';
+    if(src){html+='<img src="'+src+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;">';}
+    else{html+='<span class="hint">クリックまたは<br>ドロップで追加</span>';}
+    html+='</div>';
+    html+='<span class="cs-del no-print" onclick="crossSecs.splice('+i+',1);rCross()" title="削除">×</span>';
+    html+='<input type="file" id="cs-file-'+i+'" accept="image/*" style="display:none" onchange="loadCsImg(this,'+i+')">';
+    html+='</div>';
+  });
+  container.innerHTML=html;
+  // D&D処理はcsDragOver/csDrop（外側スロット）で統合処理
+}
+function loadCsImg(input,idx){
+  var f=input.files[0];if(!f)return;
+  var r=new FileReader();r.onload=function(e){crossSecs[idx]=e.target.result;rCross();};r.readAsDataURL(f);
+}
+function csDragStart(e,idx){csDragSrc=idx;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text','cs');}
+function csDragOver(e,idx){
+  e.preventDefault(); // 常にpreventDefault → drop可能にする
+  var isFile=e.dataTransfer.types.indexOf('Files')>=0||(e.dataTransfer.items&&e.dataTransfer.items.length>0&&e.dataTransfer.items[0].kind==='file');
+  if(isFile){
+    var z=document.getElementById('cs-zone-'+idx);if(z)z.style.borderColor='#5af';
+  } else {
+    var el=document.getElementById('cs-'+idx);if(el)el.classList.add('drag-over');
+  }
+}
+function csDragLeave(idx){
+  var el=document.getElementById('cs-'+idx);if(el)el.classList.remove('drag-over');
+  var z=document.getElementById('cs-zone-'+idx);if(z)z.style.borderColor='';
+}
+function csDrop(e,idx){
+  e.preventDefault();
+  var el=document.getElementById('cs-'+idx);if(el)el.classList.remove('drag-over');
+  var z=document.getElementById('cs-zone-'+idx);if(z)z.style.borderColor='';
+  if(e.dataTransfer.files.length>0){
+    // ファイルドロップ：画像を読み込む
+    var f=e.dataTransfer.files[0];if(!f||!f.type.startsWith('image/'))return;
+    var rd=new FileReader();rd.onload=function(ev){crossSecs[idx]=ev.target.result;rCross();};rd.readAsDataURL(f);
+  } else if(csDragSrc!==null&&csDragSrc!==idx){
+    // 並び替え
+    var moved=crossSecs.splice(csDragSrc,1)[0];crossSecs.splice(idx,0,moved);csDragSrc=null;rCross();
+  }
+}
+
+// ===== 工程表 =====
+function setYColW(w){
+  yearColW=w;
+  // Update colgroup only
+  var cg=document.getElementById('gt-cg');
+  if(!cg)return;
+  var html='<col>';
+  ganttCols.forEach(function(){html+='<col style="width:'+w+'px">';});
+  html+='<col class="no-print" style="width:24px">';
+  cg.innerHTML=html;
+}
+
+function rGantt(){
+  // Colgroup
+  var cgHtml='<col>';
+  ganttCols.forEach(function(){cgHtml+='<col style="width:'+yearColW+'px">';});
+  cgHtml+='<col class="no-print" style="width:24px">';
+  document.getElementById('gt-cg').innerHTML=cgHtml;
+
+  // Head
+  var headHtml='<tr>';
+  headHtml+='<th style="text-align:left;padding:2px 4px;background:#3a3a3a;color:white;">項　目</th>';
+  ganttCols.forEach(function(col,i){
+    headHtml+='<th style="background:'+col.color+';color:white;padding:1px 2px;">';
+    headHtml+='<div class="gcol-ctrl no-print">';
+    headHtml+='<input type="color" value="'+col.color+'" onchange="ganttCols['+i+'].color=this.value;rGantt()" style="width:13px;height:11px;border:none;padding:0;cursor:pointer;" title="色を変更">';
+    headHtml+='<button onclick="delGanttCol('+i+')" style="font-size:8px;background:rgba(255,255,255,.2);border:none;color:white;cursor:pointer;padding:0 2px;border-radius:2px;" title="列削除">×</button>';
+    headHtml+='</div>';
+    headHtml+='<span contenteditable class="gcol-name" onblur="ganttCols['+i+'].name=this.textContent">'+esc(col.name)+'</span>';
+    headHtml+='</th>';
+  });
+  headHtml+='<th class="no-print" style="background:#555;padding:1px;text-align:center;">';
+  headHtml+='<button onclick="addGanttCol()" style="font-size:10px;background:none;border:1px solid rgba(255,255,255,.4);color:white;cursor:pointer;padding:0 4px;border-radius:2px;" title="列追加">＋</button>';
+  headHtml+='</th>';
+  headHtml+='</tr>';
+  document.getElementById('gt-head').innerHTML=headHtml;
+
+  // Body
+  var bodyHtml='';
+  ganttRows.forEach(function(row,ri){
+    while(row.c.length<ganttCols.length)row.c.push(0);
+    bodyHtml+='<tr>';
+    bodyHtml+='<td contenteditable style="outline:none;padding:2px 4px;" onblur="ganttRows['+ri+'].n=this.textContent">'+esc(row.n)+'</td>';
+    for(var ci=0;ci<ganttCols.length;ci++){
+      var on=row.c[ci];
+      var bg=on?ganttCols[ci].color:'white';
+      var fg=on?'white':'';
+      bodyHtml+='<td onclick="ganttRows['+ri+'].c['+ci+']=ganttRows['+ri+'].c['+ci+']?0:1;rGanttBody()" style="background:'+bg+';color:'+fg+';text-align:center;cursor:pointer;">'+(on?'■':'')+'</td>';
+    }
+    bodyHtml+='<td class="no-print" onclick="delGanttRow('+ri+')" style="text-align:center;cursor:pointer;color:#ccc;font-size:11px;">×</td>';
+    bodyHtml+='</tr>';
+  });
+  document.getElementById('gb').innerHTML=bodyHtml;
+}
+
+function rGanttBody(){
+  var bodyHtml='';
+  ganttRows.forEach(function(row,ri){
+    while(row.c.length<ganttCols.length)row.c.push(0);
+    bodyHtml+='<tr>';
+    bodyHtml+='<td contenteditable style="outline:none;padding:2px 4px;" onblur="ganttRows['+ri+'].n=this.textContent">'+esc(row.n)+'</td>';
+    for(var ci=0;ci<ganttCols.length;ci++){
+      var val=row.c[ci];
+      var bg=val?(val===1?ganttCols[ci].color:String(val)):'white';
+      var fg=val?'white':'';
+      bodyHtml+='<td data-ri="'+ri+'" data-ci="'+ci+'" style="background:'+bg+';color:'+fg+';text-align:center;cursor:pointer;">'+(val?'■':'')+'</td>';
+    }
+    bodyHtml+='<td class="no-print" onclick="delGanttRow('+ri+')" style="text-align:center;cursor:pointer;color:#ccc;font-size:11px;">×</td>';
+    bodyHtml+='</tr>';
+  });
+  document.getElementById('gb').innerHTML=bodyHtml;
+}
+
+function addGanttRow(){
+  var n=prompt('工種名：','新規工種');if(n===null)return;
+  var c=ganttCols.map(function(){return 0;});
+  ganttRows.push({n:n||'新規工種',c:c});rGanttBody();
+}
+function delGanttRow(i){ganttRows.splice(i,1);rGanttBody();}
+function addGanttCol(){
+  ganttCols.push({name:'新規年度',color:'#3a3a3a'});
+  ganttRows.forEach(function(r){r.c.push(0);});rGantt();
+}
+function delGanttCol(i){
+  if(ganttCols.length<=1)return;
+  ganttCols.splice(i,1);ganttRows.forEach(function(r){r.c.splice(i,1);});rGantt();
+}
+
+// ===== Notes =====
+function rNotes(){
+  var el=document.getElementById('na');
+  el.innerHTML=notes.map(function(n,i){
+    return '<div style="display:flex;align-items:flex-start;gap:3px;margin-bottom:2px;">'+
+      '<span style="color:#555;flex-shrink:0;">○</span>'+
+      '<span contenteditable data-ni="'+i+'" style="flex:1;outline:none;" onblur="notes[+this.dataset.ni]=this.textContent">'+esc(n)+'</span>'+
+      '<button class="no-print" onclick="notes.splice('+i+',1);rNotes();" style="font-size:10px;background:none;border:none;cursor:pointer;color:#ccc;padding:0 3px;flex-shrink:0;">×</button>'+
+    '</div>';
+  }).join('');
+}
+function addNote(){var t=prompt('メモ：');if(t===null)return;notes.push(t||'メモ');rNotes();}
+
+// ===== 凡例（動的） =====
+function rLegend(){
+  var el=document.getElementById('legend-content');if(!el)return;
+  el.innerHTML=legendItems.map(function(item){
+    return '<div class="lgrow">'+
+      '<div class="lgbox" style="background:'+item.color+';border-radius:2px;"></div>'+
+      '<span>'+esc(item.text)+'</span>'+
+    '</div>';
+  }).join('')+
+  '<button class="no-print" onclick="openCfg(\'legend\')" '+
+  'style="font-size:9px;padding:1px 6px;margin-top:3px;opacity:0.65;cursor:pointer;">✎ 凡例編集</button>';
+}
+
+
+
+// ===== 現地写真 =====
+function rPhotos(){
+  var container=document.getElementById('photos-area');
+  var html='';
+  sitePhotos.forEach(function(src,i){
+    html+='<div class="prow">'+
+      '<span class="pnum">'+(CIRC[i]||('('+( i+1)+')'))+'</span>'+
+      '<div class="dz" id="pz-'+i+'" onclick="trig(\'pf-'+i+'\')" style="flex:1;">'+
+        (src?'<img src="'+src+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">'
+            :'<span class="hint">現地写真'+(i+1)+'</span>')+
+      '</div>'+
+      '<button class="no-print" onclick="sitePhotos.splice('+i+',1);rPhotos()" style="font-size:10px;background:none;border:none;cursor:pointer;color:#bbb;padding:0 2px;flex-shrink:0;" title="削除">×</button>'+
+      '<input type="file" id="pf-'+i+'" accept="image/*" style="display:none" onchange="loadPhoto(this,'+i+')">'+
+    '</div>';
+  });
+  html+='<button class="no-print" onclick="sitePhotos.push(null);rPhotos()" style="font-size:9px;padding:2px 8px;margin-top:2px;">＋ 写真追加</button>';
+  container.innerHTML=html;
+  sitePhotos.forEach(function(_,i){sdropPhoto(i);});
+}
+function loadPhoto(input,idx){
+  var f=input.files[0];if(!f)return;
+  var r=new FileReader();r.onload=function(e){sitePhotos[idx]=e.target.result;rPhotos();};r.readAsDataURL(f);
+}
+function sdropPhoto(idx){
+  var z=document.getElementById('pz-'+idx);if(!z)return;
+  z.addEventListener('dragover',function(e){e.preventDefault();z.style.borderColor='#5af';});
+  z.addEventListener('dragleave',function(){z.style.borderColor='';});
+  z.addEventListener('drop',function(e){
+    e.preventDefault();z.style.borderColor='';
+    var f=e.dataTransfer.files[0];if(!f||!f.type.startsWith('image/'))return;
+    var rd=new FileReader();rd.onload=function(ev){sitePhotos[idx]=ev.target.result;rPhotos();};rd.readAsDataURL(f);
+  });
+}
+
+// ===== Map (GSI) =====
+function initMap(){
+  var el=document.getElementById('map-container');
+  if(!el||typeof L==='undefined')return;
+  mapObj=L.map(el,{zoomControl:false,attributionControl:false,dragging:true,scrollWheelZoom:true});
+  L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:18}).addTo(mapObj);
+  mapObj.setView([mapLat,mapLng],13);
+  updateMapMarker();
+  // Update coords on map move
+  mapObj.on('moveend',function(){
+    var c=mapObj.getCenter();
+    mapLat=c.lat;mapLng=c.lng;
+    document.getElementById('map-coords').value=c.lat.toFixed(4)+', '+c.lng.toFixed(4);
+  });
+}
+function updateMapMarker(){
+  if(!mapObj)return;
+  if(mapCircle)mapObj.removeLayer(mapCircle);
+  mapCircle=L.circleMarker([mapLat,mapLng],{radius:8,color:'red',weight:2,fillOpacity:0}).addTo(mapObj);
+}
+function applyMapCoords(){
+  var raw=document.getElementById('map-coords').value.trim();
+  // Google Mapsのコピー形式 "lat, lng" または "lat,lng" に対応
+  var parts=raw.split(/[,\s]+/).filter(function(s){return s.length>0;});
+  if(parts.length<2)return;
+  var lat=parseFloat(parts[0]),lng=parseFloat(parts[1]);
+  if(isNaN(lat)||isNaN(lng))return;
+  mapLat=lat;mapLng=lng;
+  if(mapObj){mapObj.setView([lat,lng],mapObj.getZoom());updateMapMarker();}
+}
+function setCrossH(h){crossImgH=h;rCross();}
+
+// ===== Canvas =====
+function initCv(){
+  var con=document.getElementById('pc'),cv=document.getElementById('cv');
+  var dpr=window.devicePixelRatio||1;
+  cvW=con.offsetWidth||400;cvH=con.offsetHeight||300;
+  cvRW=Math.round(cvW*dpr);cvRH=Math.round(cvH*dpr);
+  cv.width=cvRW;cv.height=cvRH;
+  cv.style.width=cvW+'px';cv.style.height=cvH+'px';
+  cv.style.display='block';
+  ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  hist=[];dimP1=null;polyPts=[];polySnap=null;
+  cv.onmousedown=onDn;cv.onmousemove=onMv;cv.onmouseup=onUp;cv.onmouseleave=onUp;cv.onclick=onCk;cv.ondblclick=onDbl;
+  if(!keyAdded){document.addEventListener('keydown',onKey);keyAdded=true;}
+  // SVGをキャンバスと同じ座標系に設定（リサイズ時のスケーリング対応）
+  var svg=document.getElementById('ann-svg');
+  if(svg){
+    svg.setAttribute('viewBox','0 0 '+cvW+' '+cvH);
+    svg.setAttribute('preserveAspectRatio','none');
+    svg.style.width=cvW+'px'; svg.style.height=cvH+'px';
+  }
+  setTool(tool);
+}
+function pos(e){
+  var r=document.getElementById('pc').getBoundingClientRect();
+  var svg=document.getElementById('ann-svg');
+  var vb=svg?svg.getAttribute('viewBox'):null;
+  if(vb){
+    var p=vb.split(' ');
+    return{x:(e.clientX-r.left)*parseFloat(p[2])/r.width,
+           y:(e.clientY-r.top) *parseFloat(p[3])/r.height};
+  }
+  return{x:e.clientX-r.left,y:e.clientY-r.top};
+}
+function saveHist(){hist.push(ctx.getImageData(0,0,cvRW,cvRH));}
+function onDn(e){
+  if(tool==='dim'||tool==='poly'||tool==='tbox')return;
+  isDown=true;var p=pos(e);sx=p.x;sy=p.y;
+  if(tool==='pen'||tool==='eraser'){ctx.beginPath();ctx.moveTo(sx,sy);}
+  if(tool==='line'||tool==='rect'||tool==='arrow')snap=ctx.getImageData(0,0,cvRW,cvRH);
+}
+function onMv(e){
+  var p=pos(e);
+  if(tool==='dim'&&dimP1){updateDimPrev(dimP1.x,dimP1.y,p.x,p.y);return;}
+  if(tool==='poly'&&polyPts.length>0&&polySnap){ctx.putImageData(polySnap,0,0);drawPolyWIP(polyPts,p);return;}
+  if(!isDown)return;
+  if(tool==='pen'){ctx.strokeStyle=drawColor;ctx.lineWidth=brushSz;ctx.lineTo(p.x,p.y);ctx.stroke();}
+  else if(tool==='eraser'){ctx.globalCompositeOperation='destination-out';ctx.lineWidth=brushSz*5;ctx.lineTo(p.x,p.y);ctx.stroke();ctx.globalCompositeOperation='source-over';}
+  else if(tool==='line'){ctx.putImageData(snap,0,0);ctx.beginPath();ctx.strokeStyle=drawColor;ctx.lineWidth=brushSz;ctx.moveTo(sx,sy);ctx.lineTo(p.x,p.y);ctx.stroke();}
+  else if(tool==='arrow'){ctx.putImageData(snap,0,0);drawArrow(ctx,sx,sy,p.x,p.y,drawColor,brushSz);}
+  else if(tool==='rect'){ctx.putImageData(snap,0,0);ctx.strokeStyle=drawColor;ctx.lineWidth=brushSz;ctx.fillStyle=hxa(drawColor,fillAlpha);ctx.fillRect(sx,sy,p.x-sx,p.y-sy);ctx.strokeRect(sx,sy,p.x-sx,p.y-sy);}
+}
+function onUp(){if(!isDown)return;isDown=false;saveHist();}
+function onCk(e){
+  var p=pos(e);
+  if(tool==='tbox'){
+    var tx=prompt('テキスト入力：');
+    if(tx!==null&&tx.trim()!==''){annotations.push({id:++annId,type:'tbox',color:drawColor,text:tx,textX:p.x,textY:p.y,fs:fontSz});renderAnnotations();}
+    return;
+  }
+  if(tool==='dim'){
+    if(!dimP1){dimP1=p;updateDimPrev(p.x,p.y,p.x,p.y);document.getElementById('tip-bar').textContent='②終点クリック | ESCでキャンセル';}
+    else{
+      clearDimPrev();
+      var tx=prompt('旗揚げテキスト：');
+      if(tx!==null){var ang=Math.atan2(p.y-dimP1.y,p.x-dimP1.x),perp=ang-Math.PI/2;
+        annotations.push({id:++annId,x1:dimP1.x,y1:dimP1.y,x2:p.x,y2:p.y,color:drawColor,text:tx||' ',textX:(dimP1.x+p.x)/2+Math.cos(perp)*24,textY:(dimP1.y+p.y)/2+Math.sin(perp)*24});
+        renderAnnotations();}
+      dimP1=null;document.getElementById('tip-bar').textContent=TIPS.dim;
+    }return;
+  }
+  if(tool==='poly'){
+    if(polyPts.length===0)polySnap=ctx.getImageData(0,0,cvRW,cvRH);
+    polyPts.push({x:p.x,y:p.y});ctx.putImageData(polySnap,0,0);drawPolyWIP(polyPts,null);
+    var ph=document.getElementById('poly-hint');ph.textContent='頂点'+polyPts.length+'個 | ダブルクリックで確定 | ESCキャンセル';ph.style.display='block';
+  }
+}
+function onDbl(e){
+  if(tool!=='poly'||polyPts.length<2)return;e.preventDefault();
+  if(polyPts.length>2)polyPts.pop();
+  document.getElementById('poly-hint').style.display='none';
+  if(polyPts.length<3){polyPts=[];polySnap=null;return;}
+  ctx.putImageData(polySnap,0,0);ctx.beginPath();ctx.moveTo(polyPts[0].x,polyPts[0].y);
+  for(var i=1;i<polyPts.length;i++)ctx.lineTo(polyPts[i].x,polyPts[i].y);
+  ctx.closePath();ctx.fillStyle=hxa(drawColor,fillAlpha);ctx.fill();ctx.strokeStyle=drawColor;ctx.lineWidth=1.5;ctx.stroke();
+  saveHist();polyPts=[];polySnap=null;
+}
+function onKey(e){
+  if(e.key==='Escape'){
+    if(dimP1){clearDimPrev();dimP1=null;document.getElementById('tip-bar').textContent=TIPS.dim;}
+    if(polyPts.length>0&&polySnap){ctx.putImageData(polySnap,0,0);polyPts=[];polySnap=null;document.getElementById('poly-hint').style.display='none';}
+  }
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undoDraw();}
+}
+function undoDraw(){if(!ctx)return;hist.pop();ctx.clearRect(0,0,cvW,cvH);if(hist.length)ctx.putImageData(hist[hist.length-1],0,0);}
+function clearAll(){
+  if(!confirm('描画と旗揚げをすべて消去しますか？'))return;
+  if(ctx){ctx.clearRect(0,0,cvW,cvH);hist=[];}
+  dimP1=null;polyPts=[];polySnap=null;annotations=[];renderAnnotations();
+  document.getElementById('poly-hint').style.display='none';
+}
+function drawPolyWIP(pts,preview){
+  if(!pts.length)return;ctx.save();
+  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
+  for(var i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
+  if(preview)ctx.lineTo(preview.x,preview.y);
+  ctx.fillStyle=hxa(drawColor,.18);ctx.fill();
+  ctx.strokeStyle=drawColor;ctx.lineWidth=1.5;ctx.setLineDash([5,3]);
+  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(var j=1;j<pts.length;j++)ctx.lineTo(pts[j].x,pts[j].y);ctx.stroke();
+  if(preview){ctx.setLineDash([3,2]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pts[pts.length-1].x,pts[pts.length-1].y);ctx.lineTo(preview.x,preview.y);ctx.stroke();}
+  ctx.setLineDash([]);
+  pts.forEach(function(pt){ctx.beginPath();ctx.arc(pt.x,pt.y,4,0,Math.PI*2);ctx.fillStyle=drawColor;ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.5;ctx.stroke();});
+  ctx.restore();
+}
+function hxa(h,a){if(!h||h.length<7)return 'rgba(0,0,0,'+a+')';return 'rgba('+parseInt(h.slice(1,3),16)+','+parseInt(h.slice(3,5),16)+','+parseInt(h.slice(5,7),16)+','+a+')';}
+
+// ===== SVG Annotations =====
+function svgEl(tag){return document.createElementNS('http://www.w3.org/2000/svg',tag);}
+function svgLine(x1,y1,x2,y2,s,w,d){var l=svgEl('line');l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2);l.setAttribute('stroke',s);l.setAttribute('stroke-width',w||1.5);if(d)l.setAttribute('stroke-dasharray',d);return l;}
+function svgArrow(x,y,ang,isStart,col){var d=isStart?1:-1,aw=10;var poly=svgEl('polygon');poly.setAttribute('points',x+','+y+' '+(x+d*aw*Math.cos(ang+.42))+','+(y+d*aw*Math.sin(ang+.42))+' '+(x+d*aw*Math.cos(ang-.42))+','+(y+d*aw*Math.sin(ang-.42)));poly.setAttribute('fill',col);return poly;}
+function updateDimPrev(x1,y1,x2,y2){
+  var svg=document.getElementById('ann-svg'),old=document.getElementById('dim-prev');if(old)svg.removeChild(old);
+  var g=svgEl('g');g.id='dim-prev';var ang=Math.atan2(y2-y1,x2-x1),perp=ang-Math.PI/2,tick=22;
+  var dot=svgEl('circle');dot.setAttribute('cx',x1);dot.setAttribute('cy',y1);dot.setAttribute('r',4);dot.setAttribute('fill',drawColor);dot.setAttribute('stroke','white');dot.setAttribute('stroke-width','1.5');g.appendChild(dot);
+  if(x1!==x2||y1!==y2){
+    g.appendChild(svgLine(x1+Math.cos(perp)*tick/2,y1+Math.sin(perp)*tick/2,x1-Math.cos(perp)*tick/2,y1-Math.sin(perp)*tick/2,drawColor,1.5));
+    g.appendChild(svgLine(x2+Math.cos(perp)*tick/2,y2+Math.sin(perp)*tick/2,x2-Math.cos(perp)*tick/2,y2-Math.sin(perp)*tick/2,drawColor,1.5));
+    g.appendChild(svgLine(x1,y1,x2,y2,drawColor,1.5));
+    g.appendChild(svgArrow(x1,y1,ang,true,drawColor));g.appendChild(svgArrow(x2,y2,ang,false,drawColor));
+  }
+  svg.appendChild(g);
+}
+function clearDimPrev(){var s=document.getElementById('ann-svg'),o=document.getElementById('dim-prev');if(o)s.removeChild(o);}
+function renderAnnotations(){
+  var svg=document.getElementById('ann-svg');
+  [].slice.call(svg.querySelectorAll('.ann-g')).forEach(function(g){svg.removeChild(g);});
+  annotations.forEach(function(ann){svg.appendChild(buildAnn(ann));});
+}
+function buildAnn(ann){
+  var g=svgEl('g');g.setAttribute('class','ann-g');
+
+  // ===== 共通ドラッグヘルパー =====
+  function dragOn(el,onMove,onDone){
+    el.setAttribute('pointer-events','all');
+    el.onmousedown=function(e){
+      e.stopPropagation();e.preventDefault();
+      var r=document.getElementById('pc').getBoundingClientRect();
+      var sx=e.clientX-r.left,sy=e.clientY-r.top;
+      function mv(ev){var r2=document.getElementById('pc').getBoundingClientRect();onMove(ev.clientX-r2.left,ev.clientY-r2.top,sx,sy);}
+      function up(){document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);if(onDone)onDone();}
+      document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+    };
+  }
+  // 回転ハンドル（黄丸＋破線）
+  function makeRotHandle(hx,hy,cx,cy,onDrag){
+    var rg=svgEl('g');rg.setAttribute('pointer-events','none');
+    var line=svgEl('line');line.setAttribute('x1',cx);line.setAttribute('y1',cy);
+    line.setAttribute('x2',hx);line.setAttribute('y2',hy);
+    line.setAttribute('stroke','#aaa');line.setAttribute('stroke-width','1');
+    line.setAttribute('stroke-dasharray','3,2');rg.appendChild(line);
+    var rh=svgEl('circle');rh.setAttribute('cx',hx);rh.setAttribute('cy',hy);rh.setAttribute('r',6);
+    rh.setAttribute('fill','#fff3cd');rh.setAttribute('stroke','#888');rh.setAttribute('stroke-width','1.5');
+    rh.setAttribute('cursor','crosshair');rg.appendChild(rh);
+    dragOn(rh,onDrag);
+    return rg;
+  }
+  // ×削除ボタン
+  function makeDelBtn(bx,by){
+    var dg=svgEl('g');dg.setAttribute('class','ann-del');dg.setAttribute('pointer-events','all');dg.setAttribute('cursor','pointer');dg.style.opacity='0.15';
+    var dc=svgEl('circle');dc.setAttribute('cx',bx);dc.setAttribute('cy',by);dc.setAttribute('r',8);dc.setAttribute('fill','#cc3333');dg.appendChild(dc);
+    var dt=svgEl('text');dt.setAttribute('x',bx);dt.setAttribute('y',by+4);dt.setAttribute('text-anchor','middle');dt.setAttribute('font-size','11');dt.setAttribute('fill','white');dt.setAttribute('font-weight','bold');dt.textContent='×';dg.appendChild(dt);
+    return dg;
+  }
+
+  // ===== テキストボックス（tbox）=====
+  if(ann.type==='tbox'){
+    var fs=ann.fs||12, rot=ann.rot||0, rotRad=rot*Math.PI/180;
+    var aw=Math.max(40,ann.text.length*(fs*0.65)+12);
+    var tg=svgEl('g');tg.setAttribute('class','ann-text-g');tg.setAttribute('pointer-events','all');tg.setAttribute('cursor','move');
+    tg.setAttribute('transform','rotate('+rot+','+ann.textX+','+ann.textY+') translate('+ann.textX+','+ann.textY+')');
+    var hit=svgEl('rect');hit.setAttribute('x',-aw/2-4);hit.setAttribute('y',-(fs+8));hit.setAttribute('width',aw+8);hit.setAttribute('height',fs+12);hit.setAttribute('fill','transparent');hit.setAttribute('stroke','none');tg.appendChild(hit);
+    var te=svgEl('text');te.setAttribute('x',0);te.setAttribute('y',0);te.setAttribute('text-anchor','middle');te.setAttribute('font-size',fs);te.setAttribute('font-weight','bold');te.setAttribute('font-family','Meiryo,sans-serif');te.setAttribute('fill',ann.color);te.setAttribute('paint-order','stroke fill');te.setAttribute('stroke','rgba(255,255,255,.85)');te.setAttribute('stroke-width','3');te.setAttribute('stroke-linejoin','round');te.textContent=ann.text;tg.appendChild(te);
+    makeDraggable(tg,ann);
+    tg.ondblclick=(function(a){return function(e){e.stopPropagation();var nt=prompt('テキスト編集：',a.text);if(nt!==null){a.text=nt||a.text;renderAnnotations();}};})(ann);
+    var dg=makeDelBtn(ann.textX+Math.sin(rotRad)*(aw/2+12), ann.textY-Math.cos(rotRad)*(aw/2+12));
+    dg.addEventListener('mouseenter',function(){dg.style.opacity='1';});dg.addEventListener('mouseleave',function(){dg.style.opacity='0.15';});
+    dg.onclick=(function(a){return function(e){e.stopPropagation();annotations=annotations.filter(function(x){return x.id!==a.id;});renderAnnotations();};})(ann);
+    // 回転ハンドル
+    var hg=svgEl('g');hg.style.opacity='0';hg.style.transition='opacity .15s';
+    var HD=28,rhx=ann.textX+HD*Math.sin(rotRad),rhy=ann.textY-HD*Math.cos(rotRad);
+    hg.appendChild(makeRotHandle(rhx,rhy,ann.textX,ann.textY,function(mx,my){
+      ann.rot=Math.atan2(mx-ann.textX,-(my-ann.textY))*180/Math.PI;
+      renderAnnotations();
+    }));
+    function showT(){hg.style.opacity='1';dg.style.opacity='1';}
+    function hideT(e){if(e&&(hg.contains(e.relatedTarget)||dg.contains(e.relatedTarget)))return;hg.style.opacity='0';dg.style.opacity='0.15';}
+    tg.addEventListener('mouseenter',showT);tg.addEventListener('mouseleave',hideT);
+    hg.addEventListener('mouseleave',hideT);dg.addEventListener('mouseleave',hideT);
+    g.appendChild(tg);g.appendChild(dg);g.appendChild(hg);return g;
+  }
+
+  // ===== 旗揚げ =====
+  var ang=Math.atan2(ann.y2-ann.y1,ann.x2-ann.x1),perp=ang-Math.PI/2;
+  if(ann.ta1===undefined)ann.ta1=11;if(ann.tb1===undefined)ann.tb1=11;
+  if(ann.ta2===undefined)ann.ta2=11;if(ann.tb2===undefined)ann.tb2=11;
+  var cp=Math.cos(perp),sp=Math.sin(perp);
+  // テキスト回転
+  var trot=ann.textRot||0, trotRad=trot*Math.PI/180;
+
+  // 寸法線・目盛り・矢印
+  g.appendChild(svgLine(ann.x1+cp*ann.ta1,ann.y1+sp*ann.ta1,ann.x1-cp*ann.tb1,ann.y1-sp*ann.tb1,ann.color,1.5));
+  g.appendChild(svgLine(ann.x2+cp*ann.ta2,ann.y2+sp*ann.ta2,ann.x2-cp*ann.tb2,ann.y2-sp*ann.tb2,ann.color,1.5));
+  g.appendChild(svgLine(ann.x1,ann.y1,ann.x2,ann.y2,ann.color,1.5));
+  g.appendChild(svgArrow(ann.x1,ann.y1,ang,true,ann.color));
+  g.appendChild(svgArrow(ann.x2,ann.y2,ang,false,ann.color));
+
+  // テキストラベル（回転対応）
+  var aw=Math.max(40,ann.text.length*7.5+8);
+  var tg=svgEl('g');tg.setAttribute('class','ann-text-g');tg.setAttribute('pointer-events','all');tg.setAttribute('cursor','move');
+  tg.setAttribute('transform','rotate('+trot+','+ann.textX+','+ann.textY+')');
+  var hit=svgEl('rect');hit.setAttribute('x',ann.textX-aw/2-4);hit.setAttribute('y',ann.textY-18);hit.setAttribute('width',aw+8);hit.setAttribute('height',22);hit.setAttribute('fill','transparent');tg.appendChild(hit);
+  var te=svgEl('text');te.setAttribute('x',ann.textX);te.setAttribute('y',ann.textY);te.setAttribute('text-anchor','middle');te.setAttribute('font-size','12');te.setAttribute('font-weight','bold');te.setAttribute('font-family','Meiryo,sans-serif');te.setAttribute('fill',ann.color);te.setAttribute('paint-order','stroke fill');te.setAttribute('stroke','rgba(255,255,255,.92)');te.setAttribute('stroke-width','3');te.setAttribute('stroke-linejoin','round');te.textContent=ann.text;tg.appendChild(te);
+  makeDraggable(tg,ann);
+  tg.ondblclick=(function(a){return function(e){e.stopPropagation();var nt=prompt('テキスト編集：',a.text);if(nt!==null){a.text=nt||a.text;renderAnnotations();}};})(ann);
+
+  // 削除ボタン
+  var dg=makeDelBtn(ann.textX+aw/2+10,ann.textY-10);
+  dg.addEventListener('mouseenter',function(){dg.style.opacity='1';});dg.addEventListener('mouseleave',function(){dg.style.opacity='0.15';});
+  dg.onclick=(function(a){return function(e){e.stopPropagation();annotations=annotations.filter(function(x){return x.id!==a.id;});renderAnnotations();};})(ann);
+
+  // ハンドル群
+  var hg=svgEl('g');hg.style.opacity='0';hg.style.transition='opacity .15s';
+
+  // 端点ハンドル
+  function epHandle(px,py,xk,yk){
+    var h=svgEl('circle');h.setAttribute('cx',px);h.setAttribute('cy',py);h.setAttribute('r',6);
+    h.setAttribute('fill','white');h.setAttribute('stroke',ann.color);h.setAttribute('stroke-width','2');h.setAttribute('cursor','move');
+    var ox=ann[xk],oy=ann[yk];
+    dragOn(h,function(mx,my,sx,sy){ann[xk]=ox+(mx-sx);ann[yk]=oy+(my-sy);renderAnnotations();},function(){ox=ann[xk];oy=ann[yk];});
+    return h;
+  }
+  hg.appendChild(epHandle(ann.x1,ann.y1,'x1','y1'));
+  hg.appendChild(epHandle(ann.x2,ann.y2,'x2','y2'));
+
+  // 目盛りハンドル
+  function tickHandle(px,py,dcp,dsp,tk){
+    var h=svgEl('rect');h.setAttribute('x',px-5);h.setAttribute('y',py-5);h.setAttribute('width',10);h.setAttribute('height',10);
+    h.setAttribute('fill','white');h.setAttribute('stroke','#555');h.setAttribute('stroke-width','1.5');h.setAttribute('rx','2');h.setAttribute('cursor','crosshair');
+    var ov=ann[tk];
+    dragOn(h,function(mx,my,sx,sy){ann[tk]=Math.max(0,ov+(mx-sx)*dcp+(my-sy)*dsp);renderAnnotations();},function(){ov=ann[tk];});
+    return h;
+  }
+  hg.appendChild(tickHandle(ann.x1+cp*ann.ta1,ann.y1+sp*ann.ta1, cp, sp,'ta1'));
+  hg.appendChild(tickHandle(ann.x1-cp*ann.tb1,ann.y1-sp*ann.tb1,-cp,-sp,'tb1'));
+  hg.appendChild(tickHandle(ann.x2+cp*ann.ta2,ann.y2+sp*ann.ta2, cp, sp,'ta2'));
+  hg.appendChild(tickHandle(ann.x2-cp*ann.tb2,ann.y2-sp*ann.tb2,-cp,-sp,'tb2'));
+
+  // テキスト回転ハンドル（テキスト上方）
+  var HD=26, rhx=ann.textX+HD*Math.sin(trotRad), rhy=ann.textY-HD*Math.cos(trotRad);
+  hg.appendChild(makeRotHandle(rhx,rhy,ann.textX,ann.textY,function(mx,my){
+    ann.textRot=Math.atan2(mx-ann.textX,-(my-ann.textY))*180/Math.PI;
+    renderAnnotations();
+  }));
+
+  function showH(){hg.style.opacity='1';dg.style.opacity='1';}
+  function hideH(e){if(e&&(hg.contains(e.relatedTarget)||dg.contains(e.relatedTarget)))return;hg.style.opacity='0';dg.style.opacity='0.15';}
+  g.addEventListener('mouseenter',showH);g.addEventListener('mouseleave',hideH);
+  hg.addEventListener('mouseleave',hideH);dg.addEventListener('mouseleave',hideH);
+
+  g.appendChild(tg);g.appendChild(dg);g.appendChild(hg);return g;
+}
+
+
+
+
+function makeDraggable(el,ann){
+  var ox,oy,otx,oty;
+  el.onmousedown=function(e){
+    e.stopPropagation();e.preventDefault();
+    var r=document.getElementById('pc').getBoundingClientRect();
+    ox=e.clientX-r.left;oy=e.clientY-r.top;otx=ann.textX;oty=ann.textY;
+    function mv(ev){var r2=document.getElementById('pc').getBoundingClientRect();ann.textX=otx+(ev.clientX-r2.left)-ox;ann.textY=oty+(ev.clientY-r2.top)-oy;renderAnnotations();}
+    function up(){document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);}
+    document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);
+  };
+}
+
+// ===== Plan image D&D =====
+function sdropPlan(){
+  var z=document.getElementById('pc');
+  z.addEventListener('dragover',function(e){e.preventDefault();});
+  z.addEventListener('drop',function(e){
+    e.preventDefault();var f=e.dataTransfer.files[0];if(!f||!f.type.startsWith('image/'))return;
+    var rd=new FileReader();rd.onload=function(ev){
+      document.getElementById('pi-i').src=ev.target.result;document.getElementById('pi-i').style.display='block';
+      document.getElementById('ph').style.display='none';initCv();
+    };rd.readAsDataURL(f);
+  });
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ===== Init =====
+document.documentElement.style.setProperty('--col-left','200px');
+document.documentElement.style.setProperty('--col-right','182px');
+
+rOv();rCross();rGantt();rNotes();rPhotos();
+pickColor('#1a1a1a');setTool('pen');
+
+setupResizeHandle('ch-left','col-left');
+setupResizeHandle('ch-right','col-right');
+setupResizeHandle('rh-sched','row-sched');
+setupResizeHandle('rh-ov','row-ov');
+setupResizeHandle('rh-map','row-map');
+setupResizeHandle('rh-legend','row-legend');
+
+sdropPlan();
+// 工程表: 左クリック=ON/OFF、右クリック=カスタム色
+(function(){
+  var gt=document.getElementById('gt');if(!gt)return;
+  gt.addEventListener('click',function(e){
+    var td=e.target.closest('[data-ri]');if(!td)return;
+    var ri=+td.getAttribute('data-ri'),ci=+td.getAttribute('data-ci');
+    ganttRows[ri].c[ci]=ganttRows[ri].c[ci]?0:1;rGanttBody();
+  });
+  // 右クリックは設定パネル（openCfg('gantt')）で対応
+})();
+
+
+// Map init (after Leaflet loads)
+window.addEventListener('afterprint', function(){
+  // 印刷後、canvas・SVGのinline styleを復元
+  var cvEl=document.getElementById('cv');
+  if(cvEl&&cvW){cvEl.style.width=cvW+'px';cvEl.style.height=cvH+'px';}
+  var svgEl=document.getElementById('ann-svg');
+  if(svgEl&&cvW){svgEl.style.width=cvW+'px';svgEl.style.height=cvH+'px';}
+});
+window.addEventListener('load',function(){initMap();rLegend();rGanttBody();rPhotos();rCross();});
+
+
+// =============================================
+// 設定パネル（凡例・工程表色）
+// =============================================
+var _cfgMode = 'legend';
+
+
+
+var fontSz=12;
+function adjFontSz(d){
+  fontSz=Math.max(8,Math.min(48,fontSz+d));
+  var el=document.getElementById('fsv');if(el)el.textContent=fontSz+'px';
+}
+function adjCrossH(d){
+  crossImgH=Math.max(50,Math.min(300,crossImgH+d));
+  var e1=document.getElementById('csh-val'); if(e1)e1.textContent=crossImgH+'px';
+  var e2=document.getElementById('cfg-csh-val'); if(e2)e2.textContent=crossImgH+'px';
+  setCrossH(crossImgH);
+}
+function adjYColW(d){
+  yearColW=Math.max(35,Math.min(120,yearColW+d));
+  var e1=document.getElementById('cfg-yw-val'); if(e1)e1.textContent=yearColW+'px';
+  setYColW(yearColW);
+}
+function openCfg(mode){
+  _cfgMode = mode || 'legend';
+  document.getElementById('cfg-overlay').style.display = 'block';
+  var p = document.getElementById('cfg-panel');
+  p.style.display = 'flex';
+  switchCfg(_cfgMode);
+}
+function closeCfg(){
+  document.getElementById('cfg-overlay').style.display = 'none';
+  document.getElementById('cfg-panel').style.display = 'none';
+}
+function switchCfg(mode){
+  _cfgMode = mode;
+  ['legend','gantt'].forEach(function(m){
+    document.getElementById('cfg-'+m+'-pane').style.display = m===mode ? 'block' : 'none';
+    var btn = document.getElementById('cfgtab-'+m);
+    if(btn){
+      btn.style.borderBottom = m===mode ? '3px solid #1e3a6e' : '3px solid transparent';
+      btn.style.color = m===mode ? '#1e3a6e' : '#888';
+      btn.style.fontWeight = m===mode ? '700' : '400';
+      btn.style.marginBottom = m===mode ? '-2px' : '0';
+    }
+  });
+  if(mode==='legend') renderCfgLegend();
+  else if(mode==='gantt') renderCfgGantt();
+}
+function applyCfg(){
+  if(_cfgMode==='legend') saveCfgLegend();
+  closeCfg();
+}
+
+// ----- 凡例設定 -----
+function renderCfgLegend(){
+  var list=document.getElementById('cfg-legend-list');if(!list)return;
+  var COLORS=['#1a1a1a','#c0392b','#009D5B','#FCF16E','#5F4894','#1955A6'];
+  var CNAMES=['黒','赤','緑','黄','紫','青'];
+  list.innerHTML=legendItems.map(function(item,i){
+    var swatches=COLORS.map(function(col,k){
+      var sel=item.color===col;
+      return '<div onclick="cfgLegendSetColor(\''+col+'\','+i+')" title="'+CNAMES[k]+'" '+
+        'style="width:22px;height:22px;background:'+col+';cursor:pointer;border-radius:3px;flex-shrink:0;'+
+        'border:'+(sel?'2px solid white':'1px solid rgba(0,0,0,.25)')+';'+
+        'box-shadow:'+(sel?'0 0 0 2px #333':'none')+';">'+
+        '</div>';
+    }).join('');
+    return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 10px;background:#f8f8f8;border-radius:6px;">'+
+      '<div style="display:flex;gap:4px;flex-shrink:0;">'+swatches+'</div>'+
+      '<input type="text" id="ltxt-'+i+'" value="'+escAttr(item.text)+'" '+
+      'style="flex:1;padding:5px 10px;border:1px solid #ddd;border-radius:4px;font-size:13px;font-family:inherit;" '+
+      'oninput="legendItems['+i+'].text=this.value;rLegend()">'+
+      '<button onclick="cfgDelLegend('+i+')" '+
+      'style="padding:5px 12px;color:#c33;border:1px solid #c33;border-radius:4px;background:none;cursor:pointer;font-size:12px;flex-shrink:0;">削除</button>'+
+    '</div>';
+  }).join('');
+}
+function cfgLegendSetColor(col,i){
+  saveCfgLegend();
+  legendItems[i].color=col;
+  renderCfgLegend();
+  rLegend();
+}
+
+function saveCfgLegend(){
+  legendItems = legendItems.map(function(_,i){
+    var colEl = document.getElementById('lcol-'+i);
+    var txtEl = document.getElementById('ltxt-'+i);
+    return {
+      color: colEl ? colEl.value : legendItems[i].color,
+      text:  txtEl ? txtEl.value : legendItems[i].text
+    };
+  });
+  rLegend();
+}
+function cfgAddLegend(){
+  saveCfgLegend();
+  legendItems.push({color:'#1a1a1a', text:'新規凡例'});
+  renderCfgLegend();
+}
+function cfgDelLegend(i){
+  saveCfgLegend();
+  legendItems.splice(i,1);
+  if(legendItems.length===0) legendItems.push({color:'#1a1a1a',text:'凡例'});
+  renderCfgLegend();
+  rLegend();
+}
+
+// ----- 工程表セル色設定 -----
+
+function rGanttHead(){
+  var thead=document.getElementById('gt-head');if(!thead)return;
+  var tr=thead.querySelector('tr');if(!tr)return;
+  // ヘッダーセルの色を更新
+  var ths=tr.querySelectorAll('th');
+  ths.forEach(function(th,ci){
+    if(ganttCols[ci]) th.style.background=ganttCols[ci].color;
+  });
+}
+function renderCfgGantt(){
+  var grid=document.getElementById('cfg-gantt-grid');if(!grid)return;
+  var e1=document.getElementById('cfg-yw-val');if(e1)e1.textContent=yearColW+'px';
+  var e2=document.getElementById('cfg-csh-val');if(e2)e2.textContent=crossImgH+'px';
+  var COLORS=['#1a1a1a','#c0392b','#009D5B','#FCF16E','#5F4894','#1955A6'];
+  var CNAMES=['黒','赤','緑','黄','紫','青'];
+  var html='<p style="font-size:12px;color:#555;margin:0 0 14px;">各列のタイトル行・塗りつぶしセルの色を設定します。</p>';
+  html+='<div style="display:flex;flex-direction:column;gap:14px;">';
+  ganttCols.forEach(function(col,ci){
+    var swatches=COLORS.map(function(color,k){
+      var sel=col.color===color;
+      return '<div onclick="cfgColColor(\''+color+'\','+ci+')" title="'+CNAMES[k]+'" '+
+        'style="width:28px;height:28px;background:'+color+';cursor:pointer;border-radius:4px;'+
+        'border:'+(sel?'2px solid white':'1px solid rgba(0,0,0,.2)')+';'+
+        'box-shadow:'+(sel?'0 0 0 2px #333':'none')+';">'+
+        '</div>';
+    }).join('');
+    html+='<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:#f8f8f8;border-radius:6px;">';
+    html+='<div style="width:22px;height:22px;background:'+col.color+';border-radius:3px;border:1px solid rgba(0,0,0,.2);flex-shrink:0;" id="col-preview-'+ci+'"></div>';
+    html+='<span style="font-weight:600;min-width:80px;">'+esc(col.name)+'</span>';
+    html+='<div style="display:flex;gap:6px;">'+swatches+'</div>';
+    html+='</div>';
+  });
+  html+='</div>';
+  grid.innerHTML=html;
+}
+function cfgColColor(color, ci){
+  ganttCols[ci].color=color;
+  // ONになっているセルで列色（value===1）を使っているものはそのまま（列色が変わるので自動反映）
+  rGantt();
+  renderCfgGantt();
+}
+
+function cfgGanttColor(input, ri, ci){
+  var td = input.closest('td');
+  var cb = td ? td.querySelector('input[type=checkbox]') : null;
+  // 色変更時に自動でONにする
+  ganttRows[ri].c[ci] = input.value;
+  if(cb) cb.checked = true;
+  if(td) td.style.background = input.value;
+  rGanttBody();
+}
+
+// escAttr (属性用エスケープ)
+function escAttr(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+
+// =============================================
+// 保存・読込（エクスポート・インポート）
+// =============================================
+function exportData(){
+  // キャンバスをBase64化
+  // キャンバス描画（上レイヤー）
+  var canvasData = null;
+  var cv = document.getElementById('cv');
+  if(cv){ try{ canvasData = cv.toDataURL('image/png'); }catch(e){} }
+
+  // 平面図の背景画像（下レイヤー）
+  var planImg = null;
+  var piEl = document.getElementById('pi-i');
+  if(piEl && piEl.src && piEl.src !== '' && piEl.src !== window.location.href){
+    try{ planImg = piEl.src; }catch(e){}  // 既にBase64のはず
+  }
+
+  // タイトルバーのテキスト
+  var titleNum   = document.querySelector('.t-num')   ? document.querySelector('.t-num').textContent   : '';
+  var titleRoute = document.querySelector('.t-route') ? document.querySelector('.t-route').textContent : '';
+  var titleProj  = document.querySelector('.t-proj')  ? document.querySelector('.t-proj').textContent  : '';
+
+  // 地図のズームレベル
+  var mapZoom = mapObj ? mapObj.getZoom() : 13;
+  var coordsVal = document.getElementById('map-coords') ? document.getElementById('map-coords').value : '';
+
+  var data = {
+    version: 2,
+    savedAt: new Date().toISOString(),
+    title: { num: titleNum, route: titleRoute, proj: titleProj },
+    layout: {
+      colLeft:colLeft, colRight:colRight,
+      schedH:schedH, ovH:ovH,
+      yearColW:yearColW, crossImgH:crossImgH,
+      mapSecH:mapSecH, legendH:legendH
+    },
+    map: { lat:mapLat, lng:mapLng, zoom:mapZoom, coords:coordsVal },
+    ovRows:   ovRows,
+    notes:    notes,
+    ganttCols:ganttCols,
+    ganttRows:ganttRows,
+    legendItems: legendItems,
+    annotations: annotations,
+    annId:    annId,
+    crossSecs:crossSecs,   // Base64 or null の配列
+    sitePhotos:sitePhotos, // Base64 or null の配列
+    canvas:   canvasData,
+    planImg:  planImg
+  };
+
+  var json = JSON.stringify(data);
+  var blob = new Blob([json], {type:'application/json'});
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement('a');
+  var date = new Date().toISOString().slice(0,10);
+  a.href     = url;
+  a.download = 'ponchie_' + (titleRoute||'untitled').replace(/\s/g,'_') + '_' + date + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function importData(input){
+  var file = input.files[0]; if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      var d = JSON.parse(e.target.result);
+    }catch(err){
+      alert('ファイルの読み込みに失敗しました。正しいJSONファイルか確認してください。');
+      return;
+    }
+    if(!confirm('現在の内容を破棄して読み込みますか？')) return;
+
+    // タイトル復元
+    if(d.title){
+      var n=document.querySelector('.t-num');   if(n)n.textContent=d.title.num||'';
+      var r=document.querySelector('.t-route'); if(r)r.textContent=d.title.route||'';
+      var p=document.querySelector('.t-proj');  if(p)p.textContent=d.title.proj||'';
+    }
+
+    // レイアウト復元
+    if(d.layout){
+      colLeft=d.layout.colLeft||colLeft; colRight=d.layout.colRight||colRight;
+      schedH=d.layout.schedH||schedH;   ovH=d.layout.ovH||ovH;
+      yearColW=d.layout.yearColW||yearColW; crossImgH=d.layout.crossImgH||crossImgH;
+      mapSecH=d.layout.mapSecH||mapSecH; legendH=d.layout.legendH||legendH;
+      updateLayout();
+    }
+
+    // データ復元
+    if(d.ovRows)     ovRows=d.ovRows;
+    if(d.notes)      notes=d.notes;
+    if(d.ganttCols)  ganttCols=d.ganttCols;
+    if(d.ganttRows)  ganttRows=d.ganttRows;
+    if(d.legendItems)legendItems=d.legendItems;
+    if(d.annotations)annotations=d.annotations;
+    if(d.annId!==undefined)annId=d.annId;
+    if(d.crossSecs)  crossSecs=d.crossSecs;
+    if(d.sitePhotos) sitePhotos=d.sitePhotos;
+
+    // 位置図復元
+    if(d.map){
+      mapLat=d.map.lat||mapLat; mapLng=d.map.lng||mapLng;
+      var coordsEl=document.getElementById('map-coords');
+      if(coordsEl) coordsEl.value=d.map.coords||'';
+      if(mapObj){
+        mapObj.setView([mapLat,mapLng], d.map.zoom||13);
+        updateMapMarker();
+      }
+    }
+
+    // 平面図の背景画像＋キャンバス復元
+    var piEl=document.getElementById('pi-i');
+    var phEl=document.getElementById('ph');
+    function restoreCanvas(){
+      if(d.canvas){
+        var img2=new Image();
+        img2.onload=function(){
+          if(!ctx)return;
+          // scale(dpr,dpr)が適用済みのため一時リセットして物理ピクセルで描画
+          ctx.save();
+          ctx.setTransform(1,0,0,1,0,0);
+          ctx.clearRect(0,0,cvRW,cvRH);
+          ctx.drawImage(img2,0,0,cvRW,cvRH);
+          ctx.restore();
+          hist=[];
+        };
+        img2.src=d.canvas;
+      } else {
+        if(ctx){
+          ctx.save();
+          ctx.setTransform(1,0,0,1,0,0);
+          ctx.clearRect(0,0,cvRW,cvRH);
+          ctx.restore();
+        }
+        hist=[];
+      }
+    }
+    if(d.planImg && piEl){
+      // 背景画像あり → 読み込んでからキャンバス初期化
+      piEl.onload=function(){
+        piEl.onload=null;
+        if(phEl) phEl.style.display='none';
+        var cb=document.getElementById('plan-change-btn');if(cb)cb.style.display='block';
+        initCv();
+        restoreCanvas();
+      };
+      piEl.src=d.planImg;
+      piEl.style.display='block';
+      if(phEl) phEl.style.display='none';
+    } else if(piEl){
+      // 背景画像なし（空白描画 or 画像なし）
+      piEl.src=''; piEl.style.display='none';
+      if(phEl) phEl.style.display='';
+      // キャンバスが初期化済みなら描画復元
+      if(ctx){ restoreCanvas(); }
+      else if(d.canvas){
+        // キャンバス未初期化の場合は startBlank 相当
+        startBlank();
+        setTimeout(restoreCanvas, 100);
+      }
+    }
+
+    // 再描画
+    rOv(); rGantt(); rLegend(); rCross(); rPhotos();
+    renderAnnotations();
+
+    // 設定バーのUI更新
+    var cshEl=document.getElementById('csh-val');
+    if(cshEl) cshEl.textContent=crossImgH+'px';
+
+    // ファイル入力リセット（同じファイルを再度読めるように）
+    input.value='';
+    alert('読み込み完了しました。');
+  };
+  reader.readAsText(file);
+}
+
+// ★ 印刷直前に平面図の画面上の高さをキャプチャ
+// → 印刷時の平面図高さ = 画面で見えている高さ（縦長にならない）
+window.addEventListener('beforeprint', function(){
+  var pc=document.getElementById('pc');
+  if(pc){
+    document.documentElement.style.setProperty('--print-pc-h', pc.offsetHeight+'px');
+  }
+  var sb=document.getElementById('sched-box');
+  if(sb) sb.style.height=schedH+'px';
+  var ob=document.getElementById('ov-box');
+  if(ob) ob.style.height=ovH+'px';
+
+  // canvas・SVGのinline width/heightをクリア
+  // → position:absolute; inset:0 だけで親コンテナを完全に満たす（pi-iと同じ挙動）
+  var cvEl=document.getElementById('cv');
+  if(cvEl){cvEl.style.width='';cvEl.style.height='';}
+  var svgEl=document.getElementById('ann-svg');
+  if(svgEl){svgEl.style.width='';svgEl.style.height='';}
+});
+</script>
+
+</body></html>
